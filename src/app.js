@@ -126,7 +126,7 @@ $('snap').onclick=()=>{
  let bg=g.createRadialGradient(cv.width*.5,cv.height*.37,0,cv.width*.5,cv.height*.37,Math.max(cv.width,cv.height)*.75);
  bg.addColorStop(0,['#f7f2ed','#f8e6d2','#e5edf1'][light]);bg.addColorStop(1,['#ada298','#ac7762','#8597aa'][light]);
  g.fillStyle=bg;g.fillRect(0,0,cv.width,cv.height);g.drawImage(canvas,0,0);
- cv.toBlob(file=>download(file,'Vespera-3.2.png'));
+ cv.toBlob(file=>download(file,'Vespera-3.3.png'));
 };
 $('save').setAttribute('aria-label','Export GLB');
 $('save').onclick=async()=>{
@@ -135,7 +135,7 @@ $('save').onclick=async()=>{
  try{
  const blob=await new Promise(resolve=>texture.toBlob(resolve,'image/jpeg',.97));
  const file=glb(model,new Uint8Array(await blob.arrayBuffer()),$('horns').checked);
- download(file,'Vespera-3.2.glb');notice('GLB ready');
+ download(file,'Vespera-3.3.glb');notice('GLB ready');
  }catch(e){notice('Unable to export model');console.error(e)}finally{$('save').disabled=false}
 };
 async function start(){

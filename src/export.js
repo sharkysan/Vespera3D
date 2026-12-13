@@ -1,6 +1,6 @@
 // Bake the current expression into one portable GLB. All eight objects stay separate.
 function glb(o,texture,horns=true){
- const j={asset:{version:'2.0',generator:'Vespera Portrait Studio 3.2'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],images:[],textures:[{source:0}],buffers:[{}]};
+ const j={asset:{version:'2.0',generator:'Vespera Portrait Studio 3.3'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],images:[],textures:[{source:0}],buffers:[{}]};
  const chunks=[];let length=0;
  function append(bytes){
    const id=j.bufferViews.push({buffer:0,byteOffset:length,byteLength:bytes.byteLength})-1;
@@ -41,13 +41,13 @@ function glb(o,texture,horns=true){
    for(let i=0;i<size;i++){
      const src=i<count?i:extra[i-count];
      const a=(src+start)*3,k=o.finish[(src+start)*2],occ=o.finish[2*(start+src)+1],face=i<count&&onFace(src),iris=k===1,hair=k===2;
-     const sample=face||iris||hair;
-     uv[2*i]=sample?o.uv[a]/1792:.88;uv[2*i+1]=sample?o.uv[a+1]/1280:.975;
+     const sample=face||iris||hair||k===7;
+     uv[2*i]=sample?o.uv[a]/2560:.88;uv[2*i+1]=sample?o.uv[a+1]/1536:.815;
      const len=Math.hypot(o.normal[a],o.normal[a+1],o.normal[a+2]);
      for(let q=0;q<3;q++){
        p[i*3+q]=o.xyz[a+q]/1000;
        n[i*3+q]=len<.0001?(q===1?1:0):o.normal[a+q]/len;
-       let color=(face||iris?1:o.rgb[a+q]/255*(hair?1.32:1.03))*(1-.47*occ);
+       let color=(face||iris||k===7?1:o.rgb[a+q]/255*(hair?1.32:1.03))*(1-.47*occ);
        colors[i*3+q]=Math.min(1,color<=.04045?color/12.92:((color+.055)/1.055)**2.4);
      }
    }

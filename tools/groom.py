@@ -2,9 +2,23 @@
 from geometry import *
 def strand(controls,side,rad,aspect=.67,n=9,m=48,fly=5):
  p=np.array(controls,float)
+ # Soften the centre part so the crown follows the skull in elevation.
+ p[:,1]+=S(p[:,1],1558,1620)*curve(p[:,2],[(-70,1),(-10,1),(42,-5),(63,-4),(102,9),(119,11),(144,0)])
  # Sweep the temple hair out past the full brow and over the ear.
  p[:,0]+=S(p[:,0],21,58)*G(p[:,1],1528,78)*S(p[:,2],40,111)*11.7
  p[:,2]-=S(p[:,0],48,75)*G(p[:,1],1525,70)*S(p[:,2],52,118)*15.
+ # Tuck the front curtain behind the cheek. Follow a smooth arc from
+ # the forehead over the temple, then wave back towards the shoulder.
+ x,y,z=p.T
+ tuck=curve(y,[(1220,0),(1372,10),(1408,26),(1459,45),(1495,47),
+               (1524,25),(1557,13),(1581,7),(1605,0),(1660,0)])
+ sweep=S(x,22,49)*S(z,22,112)
+ p[:,2]-=tuck*sweep
+ p[:,0]+=S(x,34,58)*G(y,1460,74)*sweep*4.5
+ # The light flyaways settle with the rest of the curl at the throat.
+ # Avoid a diagonal fan of loose ends between the chin and the collar.
+ if rad < 5:
+  p[:,2]-=S(p[:,2],51,115)*G(y,1366,62)*(30 if rad<1.5 else 16)
  p[:,0]*=side
  d=np.r_[0,np.linalg.norm(np.diff(p,axis=0),axis=1).cumsum()]
  path=CubicSpline(d/d[-1],p,axis=0,bc_type="natural")
@@ -50,7 +64,7 @@ def style():
  # Underlayer follows the cranium and occiput.
  u,v=grids(108,49)
  a=pi*(2*u-1)
- border=1509+103*S(cos(a),.32,1)-49*S(cos(a),.1,-.7)
+ border=1522+91*S(cos(a),.07,.94)-59*S(cos(a),.21,-.66)
  y=1648-(1648-border)*v
  scale=sqrt(maximum(.0001,1-((maximum(y,1552)-1552)/96)**2))
  rear=1-S(cos(a),.24,.95)
@@ -72,12 +86,22 @@ def style():
   for i in range(18):
    u=i/17
    d=rng.uniform(-2.4,2.4)
-   a=1605+32*u+d
+   a=1605+34*u+d
    strand([[.51,1598+40*u,131-67*u],[11,a+2.5,138-65*u],
        [28,a+7,137-66*u],[45,a+1,130-61*u],
        [66,1580+32*u,127-66*u],[75+6*u,1548+27*u,118-61*u],
        [74+10*u,1512+22*u,121-59*u],[68+15*u,1476+17*u,117-56*u],
        [73+21*u,1439+16*u,110-48*u]],s,rng.uniform(1.1,4.8),.66,7,46,4)
+  rng.bit_generator.state=state
+  # Stagger short top locks to soften the crown in silhouette.
+  for j in range(18):
+   k=j/17
+   u=rng.uniform(0,1)
+   it=rng.uniform(-2,2)
+   strand([[.6,1629+5*k,78-15*k],[13,1643+5*k,99-23*k],
+     [26,1641+4*k,109-20*k],[46,1624+9*k,113-19*k],
+     [57,1601+12*k,110-17*k],[68,1569+7*k,104-19*k],
+     [76+it,1531,103-17*k],[74+it,1475,92-20*k]],s,2.5+2*u,.7,6,35,3)
   rng.bit_generator.state=state
   # Wavy locks fan out from a central part into the front curtain.
   for i in range(21):
@@ -164,6 +188,16 @@ def style():
        [60+7*k+jitter,1502,122],[53+6*k+jitter,1475+10*k,121],
        [56+5*k+jitter,1447+10*k,117],[63+13*k,1418+15*k,120],
        [57+14*k,1402+15*k,121],[53+9*k,1370+20*k,126]],s,rng.uniform(.33,1.3),.65,5,42,3)
+  rng.bit_generator.state=oldstate
+  # Loose flyaway curls above the cheek. Keep the eyebrow and jaw clear.
+  for j in range(13):
+   k=j/12
+   depth=6*sin(14*k)+rng.uniform(-2,3)
+   strand([[8,1604,132],[38,1605,135],[58+5*k,1587,134],
+       [60+k*6,1560,125+depth],[61+6*k,1528,124+depth],
+       [62+5*k,1498,127+depth],[64+5*k,1464+4*k,114+depth],
+       [64+7*k,1426+18*k,116+depth],[71+k*8,1392+11*k,117+depth],
+       [61+k*12,1350+k*22,129+depth]],s,rng.uniform(.16,.83),.58,4,55,2)
   rng.bit_generator.state=oldstate
   # Wisps crossing the temples, finer than the main locks.
   for i in range(8):

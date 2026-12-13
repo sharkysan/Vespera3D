@@ -68,7 +68,7 @@ def dress():
  c=mix(c,[179,119,62],clip(trim,0,.96))
  k=np.where(suit<.55,0,np.where(trim>.65,6,np.where((leather>.6)|(panelin>.6),4,5)))
  # A single dermal surface connects the jaw to the collar.
- uv,mask=mapping(p)
+ uv,mask=unwrap(p,faces)
  skin=V(205+1*S(y,1411,1480),144+2*S(y,1411,1480),103+7*S(y,1411,1480))
  # Subtle warm shifts in the throat, collarbones and over the sternum.
  skin-=V(14,21,20)*(G(y,1342+.18*q+5*sin(.041*q),10)*mask)[:,None]

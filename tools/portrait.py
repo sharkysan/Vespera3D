@@ -1,6 +1,8 @@
 """Landmarks are attached once to the rest surface. No image changes with camera angle."""
 from geometry import *
-from fit import fit,texel,axis
+from profile_fit import reshape
+from fit import fit,texel
+from skin import unwrap
 from embreex.rtcore_scene import EmbreeScene
 from embreex.mesh_construction import TriangleMesh
 data=np.load(root/'cache/sculpt.npz')
@@ -33,6 +35,7 @@ def align(p):
       +1.2*G(Y,1458,4)-1.09*G(Y,1451,3)
       +1.85*G(Y,1445,4)-.67*G(Y,1438,5)))
  Z-=G(y,1410,36)*S(z,40,73)*S(z,125,89)*11.8
+ X,Y,Z=reshape(X,Y,Z)
  # Relax shoulders and wrists from the original A-pose.
  arm=S(w,115+maximum(0,1200-y)*.31,157+maximum(0,1200-y)*.31)*S(y,1370,1220)*S(y,615,651)
  # Below the wrist the thumb is still part of the same hand.
@@ -54,22 +57,6 @@ def align(p):
  Y+=x*.032*G(y,925,170)*S(w,237,147)
  Z+=s*12*S(y,825,470)
  return V(X,Y,Z)
-def mapping(p):
- x,y,z=p.T
- # All positions are from the fitted rest surface. The UVs stay attached
- # when she smiles, turns or raises her brows.
- U,D=texel(x,y)
- center=axis(y)
- # Unwrap the return of each nostril along its depth. Orthogonal UVs
- # alone stretch a narrow strip of skin across the whole side of the nose.
- U+=np.sign(x)*G(abs(x),15,6)*G(y,1492,10)*clip((144-z)*1.86,-6,26)
- lateral=abs(U-center)
- cap=curve(D,[(0,264),(70,340),(135,392),(218,428),(290,462),
-              (430,455),(560,444),(735,414),(870,369),(968,323),
-              (1062,263),(1150,178),(1225,82),(1320,55)])
- wt=S(z,65,99)*S(y,1423,1435)*S(y,1599,1574)*S(lateral-cap,16,-45)
- U=center+np.sign(x)*(minimum(lateral,cap)+10*np.tanh(maximum(0,lateral-cap)/16))
- return V(U,clip(D,4,1240))/1254,wt
 def cast(v,t):
  scene=EmbreeScene();m=TriangleMesh(scene,v.astype('f'),t.astype('i'))
  def depth(x,y):
@@ -106,10 +93,10 @@ def eyeslashes():
   cord('Lashes',line,.08+.165*sin(pi*a)**.4,[26,14,17],3,6)
   for i,t in enumerate(a):
    u=np.linspace(0,1,7)
-   length=(1.85+4.65*t)*rng.uniform(.77,1.25)
+   length=(2.6+5.9*t)*rng.uniform(.8,1.20)
    end=(t-.4)*side*length*1.38
-   P=line[i]+V(end*u+side*(u**2)*.73,length*(-.19*u+.93*u*u),length*(1.28*u-.63*u*u))
-   cord('Lashes',P,(.05+.046*t)*(1-u**1.7)+.01,[30,18,18],3,4)
+   P=line[i]+V(end*u+side*(u**2)*.73,length*(-.13*u+.93*u*u),length*(1.79*u-.63*u*u))
+   cord('Lashes',P,(.082+.074*t)*(1-u**1.7)+.01,[30,18,18],3,4)
 
   # Wetline and fine lower lashes gathered into small irregular groups.
   source=rng.bit_generator.state

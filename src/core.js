@@ -1,5 +1,5 @@
 // Vespera portrait study. Shared between the browser and the offline inspection tools.
-const PI=Math.PI, W=1792,H=1280, step=(x,a,b)=>{let t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+const PI=Math.PI, W=2560,H=1536, step=(x,a,b)=>{let t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 function atlas(cv,photo){
   cv.width=W;cv.height=H;let g=cv.getContext('2d',{willReadFrequently:true});
   g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(photo,0,0);
@@ -17,7 +17,7 @@ function atlas(cv,photo){
     }
     d[i]=r;d[i+1]=g;d[i+2]=b;d[i+3]=255;
   }
-  g.putImageData(im,1270,0);
+  g.putImageData(im,2056,0,0,512,512,748);
   return g.getImageData(0,0,W,H).data;
 }
 function read(buf){
@@ -32,11 +32,12 @@ function read(buf){
      xyz[j+m]=(v[m*N+i]+(m===1?26000:0))/32;normal[j+m]=v[(3+m)*N+i]/32767;
      rgb[j+m]=v[(6+m)*N+i];
    }
-   let U=1510,V=1248;
-   if(k===0){U=u*1254;V=w*1254}
-   if(k===1){U=u*1254;V=w*1254;t=1}
-   if(k===2){U=1274+504*u;V=516+w*504;t=-.30}
-   if(k===4||k===5||k===7){U=1274+504*(.5+.483*Math.sin(xyz[j]*.018+xyz[j+2]*.012));V=1030+186*(.5+.49*Math.cos(xyz[j+1]*.019+xyz[j+2]*.011));t=-.18}
+   let U=2278,V=1248;
+   if(k===0){U=u*2048;V=w*1344}
+   if(k===1){U=u*1254-230;V=w*1254+1016;t=1}
+   if(k===2){U=2060+504*u;V=516+w*504;t=-.30}
+   if(k===7){U=2058+460*u;V=4+460*w;t=.77}
+   if(k===4||k===5){U=2060+504*(.5+.483*Math.sin(xyz[j]*.018+xyz[j+2]*.012));V=1030+186*(.5+.49*Math.cos(xyz[j+1]*.019+xyz[j+2]*.011));t=-.18}
    uv[j]=U;uv[j+1]=V;uv[j+2]=t;
  }
  return {xyz,rest:xyz.slice(),normal,rgb,uv,original:uv.slice(),finish,groups,N,index:new Uint32Array(F.buffer,F.byteOffset,I)};
@@ -90,7 +91,7 @@ function expression(obj,smile,gaze,focus,pose=-1){
     const k=finish[2*i];
     if(k===1){
       const u=original[j],v=original[j+1];
-      const weight=step(Math.abs(u-(rest[j]<0?402:878)),107,50)*step(Math.abs(v-425),35,24);
+      const weight=step(Math.abs(u-(rest[j]<0?172:648)),107,50)*step(Math.abs(v-1441),35,24);
       uv[j]=u-gaze*22*weight;
       continue;
     }

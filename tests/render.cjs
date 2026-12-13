@@ -3,7 +3,7 @@ Object.assign(global,require('../src/core.js'));
 const render=require('../src/software.js');
 (async()=>{
 const model=read(Uint8Array.from(fs.readFileSync('cache/study.dat')).buffer);
-const tex=atlas(createCanvas(1,1),await loadImage('art/visage.jpg'));
+const tex=atlas(createCanvas(1,1),await loadImage('cache/skin.jpg'));
 let i=0;
 for(let state of process.argv.slice(2)){
  const [part,deg,sz=800,smile=0,gaze=0,focus=0,light=0,tilt=0,pose=-1]=state.split(':');

@@ -5,7 +5,7 @@ const glb=require('../src/export.js'),render=require('../src/software.js');
  const data=fs.readFileSync('cache/study.dat'),html=fs.readFileSync('dist/index.html','utf8');
  assert.deepEqual(data,zlib.gunzipSync(Buffer.from(html.match(/atob\('([^']+)'\)/)[1],'base64')));
  const o=read(Uint8Array.from(data).buffer);
- const tex=createCanvas(1,1),pixels=atlas(tex,await loadImage('art/visage.jpg'));
+ const tex=createCanvas(1,1),pixels=atlas(tex,await loadImage('cache/skin.jpg'));
  assert.equal(o.groups.length,8);
  assert.equal(o.index.length,o.groups.reduce((a,v)=>a+v[3],0));
  assert(o.xyz.every(Number.isFinite)&&o.normal.every(Number.isFinite));
@@ -25,8 +25,8 @@ const glb=require('../src/export.js'),render=require('../src/software.js');
      const j=i*3;
      if(i<eyes){assert.equal(o.uv[j],o.original[j]);continue}
      const [u,v]=o.uv.subarray(j,j+2);
-     assert(u>0&&u<1254&&v>0&&v<1254);
-     if(Math.abs(v-425)<12&&Math.abs(o.original[j]-(o.rest[j]<0?402:878))<16){
+     assert(u>0&&u<820&&v>1344&&v<1536);
+     if(Math.abs(v-1441)<12&&Math.abs(o.original[j]-(o.rest[j]<0?172:648))<16){
        assert(Math.abs(o.original[j]-u-direction*22)<.001);
        if(o.rest[j]<0)left++;else right++;
      }
@@ -35,6 +35,26 @@ const glb=require('../src/export.js'),render=require('../src/software.js');
  }
  expression(o,0,0,0);
  assert.deepEqual(o.uv,o.original);
+ // Constrain both sides of the new head in millimetres. The bridge must
+ // sit below the tip and the mouth must project ahead of the chin.
+ for(const direction of [-1,1]){
+   function depth(height){
+     let max=-Infinity;
+     for(let i=0;i<eyes;i++){
+       const j=i*3,dx=o.rest[j]*direction;
+       if(dx>=0&&dx<5&&Math.abs(o.rest[j+1]-height)<1.4)max=Math.max(max,o.rest[j+2]);
+     }
+     assert(Number.isFinite(max));
+     return max;
+   }
+   assert(depth(1495)-depth(1534)>16);
+   assert(depth(1470)-depth(1441)>4);
+   assert(depth(1495)-depth(1470)>9);
+ }
+ for(let i=0;i<o.N;i++){
+   const k=o.finish[2*i];
+   if(k===7)assert(o.uv[i*3]>=2058&&o.uv[i*3]<2519&&o.uv[i*3+1]<465);
+ }
  const rawNormals=o.normal.slice();
  const choose=i=>expression(o,...looks[i].sliders.map(n=>n/100),i);
  for(let i=0;i<looks.length;i++){
@@ -74,7 +94,7 @@ const glb=require('../src/export.js'),render=require('../src/software.js');
        }
      }
    }
-   if(horns)fs.writeFileSync('cache/Vespera-3.2.glb',raw);
+   if(horns)fs.writeFileSync('cache/Vespera-3.3.glb',raw);
  }
  const strip=createCanvas(1800,720),bg=strip.getContext('2d');
  for(const [i,angle] of [.08,-.55,Math.PI/2].entries()){

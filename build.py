@@ -36,6 +36,7 @@ def build():
     if not args.viewer_only:
         if args.archive or not (cache/'sculpt.npz').exists():extract(args.archive)
         run(sys.executable,'tools/make.py','hair','horns','final')
+    run('node','tools/skin.cjs')
     run(sys.executable,'tools/pack.py')
     if args.test:run('node','tests/check.cjs')
 if __name__=='__main__':build()

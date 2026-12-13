@@ -34,7 +34,7 @@ export function create(canvas,o,atlas){
  void main(){
    float t=uvw.z;
    int k=int(surface.x+.5);
-   vec3 samp=texture(map0,(uvw.xy+.5)/vec2(1792.,1280.)).rgb*255.;
+   vec3 samp=texture(map0,(uvw.xy+.5)/vec2(2560.,1536.)).rgb*255.;
    vec3 base=mix(col,samp,clamp(t,0.,1.));
    if(t<0.)base*=1.+(samp.r/204.-1.)*(-t*2.85);
    bool warm=abs(mode-1.)<.5,ice=mode>1.5;
