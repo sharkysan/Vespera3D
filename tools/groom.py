@@ -1,0 +1,111 @@
+"""Parted, layered groom. Cubic centre lines, elliptical locks and tapered flyaways."""
+from geometry import *
+def strand(controls,side,rad,aspect=.67,n=9,m=48,fly=5):
+ p=np.array(controls,float)
+ p[:,0]*=side
+ d=np.r_[0,np.linalg.norm(np.diff(p,axis=0),axis=1).cumsum()]
+ path=CubicSpline(d/d[-1],p,axis=0,bc_type="natural")
+ t=np.linspace(0,1,m+1)
+ P=path(t)
+ v=one(path(t,1))
+ # Parallel transport the ribbon frame along the groom.
+ A=np.empty_like(P);A[0]=one(np.cross(v[0],[0,0,1]))
+ for j in range(1,len(A)):A[j]=one(A[j-1]-v[j]*np.dot(v[j],A[j-1]))
+ B=np.cross(v,A)
+ phase=rng.uniform(0,pi*2)
+ a=phase*.43+.45*sin(t*9+phase)+.5*sin(t*4.5)
+ tap=(.18+.82*S(t,0,.1))*(1-.32*S(t,.27,.8))*(1-S(t,.7,1))**.62+.016
+ radius=rad*tap
+ u,q=grids(n,m)
+ phi=2*pi*u
+ r=radius[:,None]*(1+.08*sin(3*phi+phase)+.033*sin(6*phi+q*7))
+ T=cos(a[:,None])*A+sin(a[:,None])*B
+ K=cos(a[:,None])*B-sin(a[:,None])*A
+ def offsets(angle):
+  return cos(angle)[...,None]*T[:,None,:]+aspect*sin(angle)[...,None]*K[:,None,:]
+ loc=P[:,None,:]+r[...,None]*offsets(phi)
+ val=rng.uniform(17,29)*(1+.21*cos(5*phi+phase)+.13*sin(q*8+phase))
+ col=V(val*.97,val*.89,val*1.02)
+ tex=V(u*(.64 if n>5 else .3)+.13,q)
+ surface('Hair',loc,col,2,uv=tex)
+ # Free fibres follow different phases of the wave and end beyond the lock.
+ for j in range(fly):
+  phi0=rng.uniform(0,2*pi)
+  b=phi0+.42*sin(t*12+phase)+.35*sin(t*6+phi0)
+  a=offsets(b[:,None])[:,0]
+  orbit=radius*(.89+rng.uniform(.01,.38))
+  flyout=rng.uniform(.5,5.3) if j else rng.uniform(5,12)
+  surge=flyout*(S(t,.12,.75)*(.5+.46*sin(t*19+phi0))+.28*sin(t*pi)**2)
+  start=P+a*(orbit+surge)[:,None]+v*(rng.uniform(-18,18)*S(t,.4,1))[:,None]
+  w=rng.uniform(.082,.43)*(.1+.9*S(t,0,.1))*(1-S(t,.81,1))
+  z=one(np.cross(v,a))
+  pad=w[:,None]*z
+  points=np.stack((start-pad,start+pad),axis=1)
+  val=rng.uniform(15,40)
+  surface('Hair',points,[val*.89,val*.86,val],2,n=one(np.repeat(a[:,None,:],2,axis=1)),wrap=False)
+def style():
+ # Underlayer follows the cranium and occiput.
+ u,v=grids(108,49)
+ a=pi*(2*u-1)
+ border=1509+103*S(cos(a),.32,1)-49*S(cos(a),.1,-.7)
+ y=1648-(1648-border)*v
+ scale=sqrt(maximum(.0001,1-((maximum(y,1552)-1552)/96)**2))
+ rear=1-S(cos(a),.24,.95)
+ x=(83+1.9*sin(13*a+3*v))*scale*sin(a)
+ z=46+scale*cos(a)*(100+4*rear)+3*cos(12*a+v)
+ surface('Hair',V(x,y,z),[10,9,12],2,flip=True,uv=V(u,v))
+ for s in [-1,1]:
+  # Wavy locks fan out from a central part into the front curtain.
+  for i in range(21):
+   a=i/20
+   d=14*a+rng.uniform(-4,5)
+   wave=rng.uniform(0,2*pi)
+   q=rng.uniform(-4,4)
+   end=rng.uniform(1248,1327)+9*s
+   h=sin(9*a)*3
+   points=[[1.6,1601+40*a,126-79*a],[20+d*.4,1612+35*a,130-77*a],
+    [48+d*.43,1598+33*a,125-60*a],[62+d,1574+34*a,119-66*a],
+    [65+d*1.8+q,1548+23*a,113-57*a],[72+d*1.45+q,1521+16*a,112-57*a],
+    [65+d*2+q,1496+8*a,112-59*a],[62+d*2.65+q,1467,103-51*a],
+    [73+d*2.41+h,1435,97-38*a],[72+2.14*d+q,1404,91-39*a],
+    [66+2.46*d+6*sin(wave),1379,92-31*a],[77+d*2+8*sin(wave+1),1346,102-24*a],
+    [66+2.5*d+12*sin(wave),.54*end+605,122-21*a],
+    [59+2.7*d+16*cos(wave),end,133-15*a]]
+   points[-2][1]=.5*(1346+end)
+   for j in range(2,len(points)):
+    points[j][0]+=sin(j*1.52+wave)*(1.4+j*.24)
+    points[j][2]+=cos(j*1.4+wave)*(1.8+j*.23)
+   strand(points,s,rng.uniform(7.6,13),.71,10,54,7)
+  # Sweep the side lengths behind the shoulders.
+  for i in range(31):
+   t=i/30
+   phi=t*pi*.56
+   x=94*cos(phi)
+   z=31-110*sin(phi)
+   q=rng.uniform(-6,6);d=rng.uniform(-12,12);phase=rng.uniform(0,pi*2)
+   end=rng.uniform(1248,1328)
+   pts=[[1,1639-17*t,72-94*t],[21*cos(phi),1651-23*t,65-97*t],
+    [48*cos(phi),1640-20*t,60-113*t],[72*cos(phi),1611,50-112*sin(phi)],
+    [87*cos(phi)+q,1575,z+8],[x+q,1532,z+6],[x+q,1490,z],
+    [x+q,1450,z-9],[x*1.12+d,1408,minimum(-12,z-11)],
+    [x*1.22+d,1360,minimum(-73,z-12)],
+    [x*1.21+d,(1360+end)*.5,minimum(-89,z-24)],
+    [x*1.27+d,end,minimum(-91,z-33)]]
+   for j in range(4,len(pts)):
+    pts[j][0]+=sin(phase+j*1.54)*(.79*j)
+    pts[j][2]+=cos(phase+j*1.48)*(.82*j)
+   strand(pts,s,rng.uniform(10.5,16),.86,9,47,4)
+  # Fine wisps and baby hair silhouette the hairline at the temples.
+  for i in range(28):
+   k=i/28
+   x=rng.uniform(2,19)
+   off=rng.uniform(-5,7)
+   strand([[x,1593+7*k,126+off*.36],[14+11*k,1601+6*k,133+off*.38],[33+7*k,1601+10*k,130+off*.2],
+     [49+6*k,1583+10*k,125+off],[59+6*k,1553+14*k,118+off],[64+12*k,1522+18*k,109+off],
+     [64+9*k,1494+8*k,109+off],[59+13*k,1473+14*k,103+off]],s,rng.uniform(.14,1.1),.57,4,28,1)
+  # Wisps crossing the temples, finer than the main locks.
+  for i in range(8):
+   a=rng.uniform(-4,6)
+   strand([[1,1604,124],[33,1614,132],[57,1583,130],[62+a,1548,122],
+      [64+a,1514,118],[58+a,1486,118],[62+a,1462,104],[76+a,1427,106],
+      [67+2*a,1380,107],[67+3*a,1322+i*12,123]],s,rng.uniform(1.15,3.3),.64,6,45,3)

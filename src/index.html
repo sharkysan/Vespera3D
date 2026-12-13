@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#c1bab0">
+<title>Vespera 3.0 · Portrait Studio</title>
+<!-- Dan Ulrich, realistic female multiresolution base, Blender Human Base Meshes 1.4.1, CC0. -->
+<style>/*STYLE*/</style></head>
+<body><main id="studio">
+<canvas id="figure" aria-label="Rotate the 3D portrait with the arrow keys. Press Home to reset." tabindex="0"></canvas>
+<header><div class="identity"><svg viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M36 65Q29 43 15 39C-4 34 7 10 24 21Q32 26 24 34Q20 36 17 28M36 65Q43 43 57 39C76 34 65 10 48 21Q40 26 48 34Q52 36 55 28M10 11Q20 15 36 49Q52 15 62 11M36 6L39 17 36 34 33 17Z"/></svg><div>VESPERA<small>Portrait Studio &nbsp; / &nbsp; 3.0</small></div></div>
+<div class="actions">
+<button id="snap" title="Save portrait as PNG" aria-label="Save portrait"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button id="save" title="Download the current model"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Export GLB</span></button>
+</div></header>
+<div id="loading" role="status">Preparing the portrait…</div>
+<nav aria-label="Camera distance" id="frames"></nav>
+<button id="edit" aria-expanded="true" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></svg>Studio</button>
+<aside id="panel" aria-label="Studio adjustments">
+<div class="row"><h1>Expression</h1><button id="restore" title="Reset expression and gaze" aria-label="Reset expression and gaze"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 2 5M4 5v7h7"/></svg></button></div>
+<div id="ranges"></div>
+<hr><h1>Light</h1>
+<div id="lights" class="row"></div>
+<hr><div class="row"><label for="horns">Ram horns</label><input id="horns" type="checkbox" role="switch" checked></div>
+</aside>
+<div id="angles" aria-label="Camera angle"></div>
+<div id="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" title="Reset camera" aria-label="Reset camera"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div>
+<div id="status" role="status" hidden></div></main>
+<script>/*THREE*/</script><script>/*APP*/</script></body></html>

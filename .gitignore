@@ -1,11 +1,6 @@
+node_modules/
+cache/
 __pycache__/
 *.pyc
 .venv/
 *.blend1
-.DS_Store
-models/
-node_modules/
-dist/
-src/viewer/vespera.bin
-src/viewer/rig.json
-src/viewer/three.js

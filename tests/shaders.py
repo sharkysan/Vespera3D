@@ -29,7 +29,7 @@ def check():
         display, config, None, (num * 3)(0x3098, 3, 0x3038))
     assert context and bind(egl, "eglMakeCurrent", num, ptr, ptr, ptr, ptr)(
         display, None, None, context)
-    source = (Path(__file__).resolve().parents[1] / "src/viewer/gpu.js").read_text()
+    source = (Path(__file__).resolve().parents[1] / "src/gl.js").read_text()
     program = bind(gl, "glCreateProgram", num)()
     def verify(obj, stage, flag):
         status = num()
