@@ -45,23 +45,23 @@ export function create(canvas,o,atlas){
    float edge=1.-z,rim=pow(max(0.,.956*x+.23*y+.145*z),4.);
    float L=.48+.48*l+.24*dl,spec=0.;
    if(k==0){
-     L=mix(.58+.47*l+.22*dl,.846+.192*l+.038*dl,clamp(t,0.,1.));
+     L=mix(.58+.47*l+.22*dl,.874+.15*l+.060*dl,clamp(t,0.,1.));
      spec=10.*pow(h,21.)+rim*35.+6.*edge*edge;
    }else if(k==1){
-     L=.84+.24*l+.17*dl;spec=113.*pow(h,245.)+56.*pow(h2,190.)+9.*edge*edge;
-     vec2 g=vec2(dir*(point.x-sign(point.x)*32.7)+3.3-8.*orbit.y,point.y-1538.65+5.*orbit.w);
-     spec+=185.*(1.-smoothstep(.28,1.38,dot(g,g)));
-     g+=vec2(-5.,.7);spec+=76.*(1.-smoothstep(.03,.63,dot(g,g)));
+     L=.84+.24*l+.17*dl;spec=47.*pow(h,245.)+34.*pow(h2,190.)+9.*edge*edge;
+     vec2 g=vec2(dir*(point.x-sign(point.x)*31.3)+3.3-8.*orbit.y,point.y-1537.3+5.*orbit.w);
+     spec+=38.*(1.-smoothstep(.28,1.38,dot(g,g)));
+     g+=vec2(-5.,.7);spec+=33.*(1.-smoothstep(.03,.63,dot(g,g)));
    }else if(k==2){
      float b=abs(y-.27+.12*x);
      L=.81+.23*z;
-     spec=(35.*pow(max(0.,1.-b*b),17.)*(.72-.4*x)+7.*pow(edge,3.)+rim*36.)*(.3+.7*col.r/23.)*(.59+.46*samp.r/204.);
+     spec=(48.*pow(max(0.,1.-b*b),13.)*(.72-.4*x)+7.*pow(edge,3.)+rim*36.)*(.3+.7*col.r/23.)*(.25+.8*samp.r/204.);
    }else if(k==6||k==8){
      L=.41+.57*l+.25*dl+.19*cos(10.*y);
      spec=138.*pow(h,42.)+86.*pow(h2,64.)+rim*74.+23.*pow(edge,3.);
    }else if(k==7)spec=18.*pow(h,16.)+rim*29.;
    else if(k==4||k==5)spec=(k==4?48.:21.)*pow(h,19.)+13.*pow(h2,14.)+rim*35.+9.*edge*edge;
-   float ao=1.-min(.87,surface.y*(k==0?.57:k==1?.45:k==2?.76:.85));
+   float ao=1.-min(.87,surface.y*(k==0?.44:k==1?.28:k==2?.76:.85));
    vec3 tint=ice?vec3(.90,1.,1.09):warm?vec3(1.085,1.,.86):vec3(1.014,1.,.987);
    pixel=vec4((base*L*ao+spec*ao*ao*vec3(1.,.956,.912))*tint/255.,1.);
  }`;
@@ -73,7 +73,7 @@ export function create(canvas,o,atlas){
    const {width,height,light,horns}=state;
    if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
    if(rev!==revision){
-     for(const key of ['position','chart'])mesh.getAttribute(key).needsUpdate=true;
+     for(const key of ['position','chart','normal'])mesh.getAttribute(key).needsUpdate=true;
      revision=rev;
    }
    const {c,s,a,b,cx,cy,scale,center,pivot}=view;

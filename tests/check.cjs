@@ -15,6 +15,21 @@ const glb=require('../src/export.js'),render=require('../src/software.js');
   if(smile)assert(o.xyz.some((v,i)=>Math.abs(o.rest[i]-v)>2));
   else assert.deepEqual(o.xyz,o.rest);
  }
+ const rawNormals=o.normal.slice();
+ const choose=i=>expression(o,...looks[i].sliders.map(n=>n/100),i);
+ for(let i=0;i<looks.length;i++){
+   choose(i);
+   assert(o.xyz.every(Number.isFinite)&&o.normal.every(Number.isFinite));
+   const pose=o.xyz.slice();
+   assert(pose.some((v,j)=>Math.abs(o.rest[j]-v)>25));
+   expression(o,-1,1,-1,i);
+   choose(i);
+   assert.deepEqual(o.xyz,pose);
+ }
+ expression(o,0,0,0);
+ assert.deepEqual(o.xyz,o.rest);
+ assert.deepEqual(o.normal,rawNormals);
+ choose(0);
  const jpeg=tex.toBuffer('image/jpeg',97);
  for(const horns of [true,false]){
    const blob=glb(o,jpeg,horns),raw=Buffer.from(await blob.arrayBuffer());
@@ -26,15 +41,27 @@ const glb=require('../src/export.js'),render=require('../src/software.js');
    assert.equal(j.nodes.some(v=>v.name==='Horns'),horns);
    for(const m of j.meshes){
      const pr=m.primitives[0],v=j.accessors[pr.attributes.POSITION],i=j.accessors[pr.indices],off=28+length+j.bufferViews[i.bufferView].byteOffset;
-     assert(new Uint32Array(raw.buffer,raw.byteOffset+off,i.count).every(k=>k<v.count));
+     const idx=new Uint32Array(raw.buffer,raw.byteOffset+off,i.count);
+     assert(idx.every(k=>k<v.count));
+     const readFloat=a=>new Float32Array(raw.buffer,raw.byteOffset+28+length+j.bufferViews[a.bufferView].byteOffset);
+     const pos=readFloat(v),origin=o.groups.find(g=>g[0]===m.name)[1];
+     for(let k=0;k<3;k++)assert(Math.abs(pos[k]-o.xyz[origin*3+k]/1000)<1e-6);
+     if(m.name==='Figure'){
+       const uv=readFloat(j.accessors[pr.attributes.TEXCOORD_0]);
+       for(let t=0;t<idx.length;t+=3){
+         const region=n=>uv[2*idx[t+n]]>.8;
+         assert(region(0)===region(1)&&region(1)===region(2));
+       }
+     }
    }
-   if(horns)fs.writeFileSync('cache/Vespera-3.glb',raw);
+   if(horns)fs.writeFileSync('cache/Vespera-3.1.glb',raw);
  }
  const strip=createCanvas(1800,720),bg=strip.getContext('2d');
- for(const [i,angle] of [0,.75,1.58].entries()){
+ for(const [i,angle] of [.128,-.52,1.57].entries()){
+   choose(i);
    const width=1200,height=1440,cv=createCanvas(width,height),c=cv.getContext('2d'),im=c.createImageData(width,height);
    let time=Date.now();
-   render(o,{width,height,angle,tilt:0,span:523,center:1440,pivot:46,light:0,horns:true},pixels,im.data);
+   render(o,{width,height,angle,tilt:i===2?0:.04,span:499,center:1446,pivot:46,light:0,horns:true},pixels,im.data);
    assert(im.data.some((v,i)=>i%4===3&&v===255));
    c.putImageData(im,0,0);c.globalCompositeOperation='destination-over';
    let grad=c.createRadialGradient(600,520,0,600,520,1150);
@@ -44,5 +71,5 @@ const glb=require('../src/export.js'),render=require('../src/software.js');
    console.log('Rendered view',i,'in',Date.now()-time,'ms');
  }
  fs.writeFileSync('cache/Portrait.jpg',strip.toBuffer('image/jpeg',92));
- console.log('Verified embedded geometry, facial controls, camera views and both GLB configurations',o.N,'vertices',o.index.length/3,'triangles');
+ console.log('Verified embedded geometry, presets, UV seams, facial controls, camera views and both GLB configurations',o.N,'vertices',o.index.length/3,'triangles');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -9,19 +9,24 @@ function atlas(cv,photo){
   for(let y=0;y<1260;y++)for(let x=0;x<512;x++){
     let i=(y*512+x)*4,r,g,b;
     if(y<512){
-      const u=x-256,v=y-256,R=Math.hypot(u,v)/109,a=Math.atan2(v,u),vein=Math.sin(a*76+R*12+Math.sin(a*21)*3);
+      const u=x-256,v=y-256,R=Math.hypot(u,v)/111,a=Math.atan2(v,u),vein=Math.sin(a*76+R*12+Math.sin(a*21)*3);
       const stria=10*Math.sin(a*156+R*13+2*Math.sin(17*a))+8*Math.sin(a*207+8*R)+vein*13+9*Math.cos(a*30+R*6)+16*(rand()-.5);
-      let h=step(R,.445,.502)*(1-step(R,.78,1.01)),amber=step(R,.92,.46),k=step(R,.92,1.05);
-      h*=.58+.225*Math.sin(a)+.16*Math.cos(4*a+3);
-      const base=8+step(R,.38,.53)*22;
-      r=base+(65+amber*51+stria)*h;g=base-2+(78+amber*8+stria)*h;b=base+1+(44-amber*16+stria*.64)*h;
-      const redness=step(R,1.35,2.25),white=162-47*redness+rand()*8;
-      r+=(white+18*redness-r)*k;g+=(white-6-redness*18-g)*k;b+=(white-9-redness*19-b)*k;
-      const shadow=.35+.65*step(y,141,280);
-      r*=shadow;g*=shadow;b*=shadow;
+      let h=step(R,.39,.49)*(1-step(R,.805,1.014)),amber=step(R,.76,.45),k=step(R,.95,1.046);
+      h*=.76+.27*Math.sin(a)+.105*Math.cos(4*a+3);
+      const base=11+step(R,.37,.59)*24;
+      r=base+(62+amber*61+stria)*h;g=base-2+(91+amber*2+stria)*h;b=base+1+(72-amber*39+stria*.70)*h;
+      const redness=step(R,1.14,2.25),white=184-75*redness+rand()*6;
+      r+=(white+19*redness-r)*k;g+=(white-9-redness*21-g)*k;b+=(white-11-redness*22-b)*k;
+      const corners=step(Math.abs(u),126,235);
+      const shadow=(.44+.56*step(y,174,275))*(1-.27*corners);
+      g-=9*corners;b-=8*corners;
+      const box=(x,y,rx,ry)=>step(Math.pow(x/rx,4)+Math.pow(y/ry,4),1.55,.35);
+      const gleam=box(u+29+.24*v,v+33,11.3,12.2)*235+box(u+3+.24*v,v+33,6.8,10.6)*163+
+        94*box(u-44,v-33,5.2,5.2)+19*Math.exp(-(((u+3)/68)**2+((v+25)/34)**2));
+      r=r*shadow+gleam;g=g*shadow+gleam;b=b*shadow+gleam*1.05;
     }else if(y<1024){
       let t=x+.55*Math.sin(y*.032)+.5*Math.sin(y*.045+x*.07);
-      r=g=b=188+23*Math.sin(t*1.38)+11*Math.sin(t*2.79)+17*Math.cos(t*.47)+6*rand();
+      r=g=b=194+36*Math.sin(t*1.38)+17*Math.sin(t*2.79)+24*Math.cos(t*.47)+26*Math.sin(t*.17)+8*rand();
     }else{
       r=g=b=y>1239?255:212+36*(rand()-.5)+7*Math.cos(y*.95+x*1.91);
     }
@@ -44,27 +49,68 @@ function read(buf){
    }
    let U=1510,V=1248;
    if(k===0){U=u*1254;V=w*1254}
-   if(k===1){U=1274+504*u;V=4+504*w;t=1}
+   if(k===1){U=1274+504*Math.max(.008,Math.min(.992,u));V=4+504*w;t=1}
    if(k===2){U=1274+504*u;V=516+w*504;t=-.30}
    if(k===4||k===5||k===7){U=1274+504*(.5+.483*Math.sin(xyz[j]*.018+xyz[j+2]*.012));V=1030+186*(.5+.49*Math.cos(xyz[j+1]*.019+xyz[j+2]*.011));t=-.18}
    uv[j]=U;uv[j+1]=V;uv[j+2]=t;
  }
  return {xyz,rest:xyz.slice(),normal,rgb,uv,original:uv.slice(),finish,groups,N,index:new Uint32Array(F.buffer,F.byteOffset,I)};
 }
-function expression(obj,smile,gaze,focus){
+// Rotate the shoulders against the hips, with a soft transition through the
+// cervical spine. Each pose is evaluated from the bind coordinates.
+const looks=[
+ {label:'Soft',sliders:[16,-27,-31],body:-.335,lift:-.035,roll:.058,nod:.026},
+ {label:'Playful',sliders:[64,-62,30],body:.33,lift:.065,roll:-.156,nod:.076},
+ {label:'Poised',sliders:[-54,8,-18],body:-.52,lift:.038,roll:.003,nod:-.055}
+];
+function stance(obj,id){
+ const pose=looks[id],{xyz,rest,normal}=obj;
+ const bindNormal=obj.bindNormal||(obj.bindNormal=normal.slice());
+ xyz.set(rest);normal.set(bindNormal);
+ if(!pose)return;
+ const {body,lift,roll,nod}=pose;
+ for(let i=0,j=0;i<obj.N;i++,j+=3){
+  const x=rest[j],y=rest[j+1],z=rest[j+2];
+  if(y<550)continue;
+  const neck=step(y,1320,1445),torso=step(y,550,1240)*(1-neck);
+  const arc=roll*neck+lift*torso,turn=body*torso,pitch=nod*neck;
+  const c=Math.cos(arc),s=Math.sin(arc),a=Math.cos(turn),b=Math.sin(turn),u=Math.cos(pitch),v=Math.sin(pitch);
+  // Head tilt pivots below the ear, with the lower locks settling on the dress.
+  const pivot=1260+213*neck;
+  const X=a*x+b*(z-31),Y=y-pivot,Z=a*(z-31)-b*x;
+  const Y1=s*X+c*Y;
+  xyz[j]=c*X-s*Y;
+  xyz[j+1]=u*Y1-v*Z+pivot;
+  xyz[j+2]=v*Y1+u*Z+31;
+  const nx=bindNormal[j],ny=bindNormal[j+1],nz=bindNormal[j+2];
+  const tx=a*nx+b*nz,tz=a*nz-b*nx,ty=s*tx+c*ny;
+  normal[j]=c*tx-s*ny;
+  normal[j+1]=u*ty-v*tz;
+  normal[j+2]=v*ty+u*tz;
+ }
+}
+
+function expression(obj,smile,gaze,focus,pose=-1){
+  if(obj.pose!==pose){
+    stance(obj,pose);
+    obj.pose=pose;
+    obj.anchor=obj.xyz.slice();
+  }
+  const anchor=obj.anchor;
+
   const {rest,xyz,finish,uv,original}=obj;
   const end=obj.groups.find(g=>g[0]==='Collar')[1];
   for(let i=0,j=0;i<end;i++,j+=3){
     const k=finish[2*i];
-    if(k===1){uv[j]=original[j]-gaze*64;continue}
+    if(k===1){uv[j]=Math.min(1776,Math.max(1276,original[j]-gaze*66));continue}
     const x=rest[j],y=rest[j+1],z=rest[j+2];if(y<1418||z<65)continue;
     const q=Math.abs(x),s=Math.sign(x),fr=step(z,70,121);
     const g=(x,a,w)=>Math.exp(-(((x-a)/w)**2));
-    const corner=smile*fr*g(q,27,14)*g(y,1471,14),cheek=smile*g(q,37,20)*g(y,1498,23)*fr;
+    const corner=smile*fr*g(q,27,14)*g(y,1472,13),cheek=smile*g(q,37,20)*g(y,1498,23)*fr;
     const inner=focus*fr*g(q,21,19)*g(y,1551,9),outer=focus*fr*g(q,45,18)*g(y,1556,9);
-    xyz[j]=x+s*(corner*2.6+cheek*.84-inner*1.75);
-    xyz[j+1]=y+corner*4.2+cheek*2.9-3.4*inner+1.65*outer;
-    xyz[j+2]=z+cheek*1.68-corner*1.66+.63*inner;
+    xyz[j]=anchor[j]+s*(corner*2.6+cheek*.84-inner*1.75);
+    xyz[j+1]=anchor[j+1]+corner*(3.7-.65*s)+cheek*2.65-3.4*inner+1.55*outer;
+    xyz[j+2]=anchor[j+2]+cheek*1.68-corner*1.66+.63*inner;
   }
 }
 function view(cam){
@@ -72,4 +118,4 @@ function view(cam){
  const c=Math.cos(angle),s=Math.sin(angle),a=Math.cos(tilt),b=Math.sin(tilt);
  return {c,s,a,b,cx:width*.5+offset,cy:height*.5,scale:height/span,center,pivot};
 }
-if(typeof module!=='undefined')module.exports={read,atlas,expression,view,W,H,step};
+if(typeof module!=='undefined')module.exports={looks,read,atlas,expression,view,W,H,step};

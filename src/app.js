@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id),studio=$('studio'),editor=$('panel'),portrait=$('figure');
 const mobile=()=>innerWidth<=760, wide=()=>innerWidth>1020&&innerHeight>=640;
-let canvas=portrait,model,tex,texture,paint,ctx,rev=0,lastFrame=0,busy=0,spinning=false,angle=.135,tilt=0,zoom=1,pan=0,light=0,mode=1,timeout,still;
-const camera=[[313,1517,75,300],[490,1448,46,432],[1970,830,25,612]];
+let canvas=portrait,model,tex,texture,paint,ctx,rev=0,lastFrame=0,busy=0,spinning=false,angle=.128,tilt=.04,pose=0,zoom=1,pan=0,light=0,mode=1,timeout,still;
+const camera=[[312,1519,75,300],[477,1449,46,432],[1970,830,25,612]];
 const svg=s=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+s+'</svg>';
 const frames=[
  svg('<path d="M5 8V4h4m6 0h4v4M5 16v4h4m6 0h4v-4"/><ellipse cx="12" cy="12" rx="4.5" ry="6"/>'),
@@ -36,16 +36,23 @@ function apply(){
   const v=+$(id).value;$(id).style.setProperty('--pct',((v+100)*.5)+'%');$(id+'Out').textContent=(v>0?'+':'')+v;
  }
  if(!model)return;
- expression(model,$('smile').value/100,$('gaze').value/100,$('brow').value/100);rev++;request(true);
+ expression(model,$('smile').value/100,$('gaze').value/100,$('brow').value/100,pose);rev++;request(true);
 }
 $('ranges').oninput=apply;
-$('restore').onclick=()=>{for(const id of ['smile','brow','gaze'])$(id).value=0;apply()};
+function setLook(i){
+ pose=i;
+ const values=looks[i]?.sliders||[0,0,0];
+ ['smile','brow','gaze'].forEach((id,j)=>$(id).value=values[j]);
+ select('looks',pose);apply();
+}
+options('looks',looks.map(l=>l.label),setLook);
+$('restore').onclick=()=>setLook(-1);
 function panel(open){editor.hidden=!open;$('edit').setAttribute('aria-expanded',open);request()}
 $('edit').onclick=()=>panel(editor.hidden);
 $('horns').onchange=()=>request();
 function magnify(d){zoom=Math.max(.63,Math.min(3.8,zoom*d));request(true)}
 $('plus').onclick=()=>magnify(1.22);$('minus').onclick=()=>magnify(1/1.22);
-$('reset').onclick=()=>{angle=.135;mode=1;spinning=false;tilt=pan=0;zoom=1;buttons();select('frames',mode);request()};
+$('reset').onclick=()=>{angle=.128;mode=1;spinning=false;tilt=.04;pan=0;zoom=1;buttons();select('frames',mode);request()};
 function notice(msg){$('status').textContent=msg;$('status').hidden=false;clearTimeout(timeout);timeout=setTimeout(()=>$('status').hidden=true,2500)}
 function fallback(){
  if(!canvas.getContext('2d')){let copy=canvas.cloneNode();canvas.replaceWith(copy);canvas=copy;bind()}
@@ -54,17 +61,17 @@ function fallback(){
 function draw(moving=false){
  if(!model)return;
  const w=studio.clientWidth,h=studio.clientHeight;
- const px=paint?Math.min(2,devicePixelRatio):Math.min(moving?.83:Math.max(1.5,devicePixelRatio),Math.sqrt(3900000/(w*h)));
+ const px=paint?Math.min(2,Math.max(1.35,devicePixelRatio),Math.sqrt(5100000/(w*h))):Math.min(moving?.83:Math.max(2,devicePixelRatio),Math.sqrt(4800000/(w*h)));
  const width=Math.round(w*px),height=Math.round(h*px),[defaultSpan,base,pivot,extent]=camera[mode];
  const phone=mobile()&&h>530,split=wide()&&!editor.hidden;
  const avail=Math.max(w*.48,w-(split?476:phone?12:235));
  const room=phone?Math.max(h*.53,h-236):mode===2?h*.89:h;
  const span=Math.max(defaultSpan*h/room,extent*h/avail)/zoom;
  let center=base+pan;
- if(mode!==2&&span>defaultSpan*1.11&&zoom<=1)center-=.18*(span-defaultSpan);
+ if(mode!==2&&span>defaultSpan*1.11&&zoom<=1)center-=(mode===0?.055:.115)*(span-defaultSpan);
  if(mode===2)center-=.026*span;
  if(phone)center+=.01*span;
- const offset=split?-60*px:0;
+ const offset=split?-67*px:0;
  const p={width,height,span,angle,tilt,center,pivot,offset,light,horns:$('horns').checked};
  if(paint){try{paint(p,view(p),rev);return}catch(e){console.warn(e);fallback()}}
  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
@@ -119,7 +126,7 @@ $('snap').onclick=()=>{
  let bg=g.createRadialGradient(cv.width*.5,cv.height*.37,0,cv.width*.5,cv.height*.37,Math.max(cv.width,cv.height)*.75);
  bg.addColorStop(0,['#f7f2ed','#f8e6d2','#e5edf1'][light]);bg.addColorStop(1,['#ada298','#ac7762','#8597aa'][light]);
  g.fillStyle=bg;g.fillRect(0,0,cv.width,cv.height);g.drawImage(canvas,0,0);
- cv.toBlob(file=>download(file,'Vespera.png'));
+ cv.toBlob(file=>download(file,'Vespera-3.1.png'));
 };
 $('save').setAttribute('aria-label','Export GLB');
 $('save').onclick=async()=>{
@@ -128,15 +135,15 @@ $('save').onclick=async()=>{
  try{
  const blob=await new Promise(resolve=>texture.toBlob(resolve,'image/jpeg',.97));
  const file=glb(model,new Uint8Array(await blob.arrayBuffer()),$('horns').checked);
- download(file,'Vespera-3.glb');notice('GLB ready');
+ download(file,'Vespera-3.1.glb');notice('GLB ready');
  }catch(e){notice('Unable to export model');console.error(e)}finally{$('save').disabled=false}
 };
 async function start(){
- select('frames',mode);select('lights',0);buttons();panel(wide());bind();apply();
+ select('frames',mode);select('lights',0);buttons();panel(wide());bind();setLook(0);
  const img=new Image();img.src='data:image/jpeg;base64,FACE_BASE64';
  const bytes=Uint8Array.from(atob('MESH_BASE64'),s=>s.charCodeAt(0));
  const [data]=await Promise.all([new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),img.decode()]);
- texture=document.createElement('canvas');tex=atlas(texture,img);model=read(data);
+ texture=document.createElement('canvas');tex=atlas(texture,img);model=read(data);apply();
  try{paint=Portrait3D.create(canvas,model,texture)}catch(e){console.warn(e)}
  if(!paint)fallback();else{studio.dataset.engine='Three.js';canvas.addEventListener('webglcontextlost',fallback,{once:true})}
  draw();$('loading').hidden=true;

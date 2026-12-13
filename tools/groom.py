@@ -24,8 +24,8 @@ def strand(controls,side,rad,aspect=.67,n=9,m=48,fly=5):
  def offsets(angle):
   return cos(angle)[...,None]*T[:,None,:]+aspect*sin(angle)[...,None]*K[:,None,:]
  loc=P[:,None,:]+r[...,None]*offsets(phi)
- val=rng.uniform(17,29)*(1+.21*cos(5*phi+phase)+.13*sin(q*8+phase))
- col=V(val*.97,val*.89,val*1.02)
+ val=rng.uniform(20,36)*(1+.21*cos(5*phi+phase)+.13*sin(q*8+phase))
+ col=V(val*1.03,val*.82,val*.86)
  tex=V(u*(.64 if n>5 else .3)+.13,q)
  surface('Hair',loc,col,2,uv=tex)
  # Free fibres follow different phases of the wave and end beyond the lock.
@@ -52,8 +52,17 @@ def style():
  scale=sqrt(maximum(.0001,1-((maximum(y,1552)-1552)/96)**2))
  rear=1-S(cos(a),.24,.95)
  x=(83+1.9*sin(13*a+3*v))*scale*sin(a)
- z=46+scale*cos(a)*(100+4*rear)+3*cos(12*a+v)
+ z=46+scale*cos(a)*(91+13*rear)+3*cos(12*a+v)
  surface('Hair',V(x,y,z),[10,9,12],2,flip=True,uv=V(u,v))
+ # Keep scalp coverage over the crown, right up to the narrow centre part.
+ x,t=grids(44,50)
+ x=23*(2*x-1)
+ a=t*1.73+.58
+ y=1552+95*sin(a)
+ z=46+101*cos(a)
+ crown=V(x,y-0.006*x*x,z-.009*x*x)
+ shade=18+6*cos(x*4)+3*sin(7*x+t)
+ surface('Hair',crown,V(shade,shade*.85,shade*.86),2,uv=V((x+23)/46,t),wrap=False)
  for s in [-1,1]:
   # Wavy locks fan out from a central part into the front curtain.
   for i in range(21):
@@ -63,11 +72,11 @@ def style():
    q=rng.uniform(-4,4)
    end=rng.uniform(1248,1327)+9*s
    h=sin(9*a)*3
-   points=[[1.6,1601+40*a,126-79*a],[20+d*.4,1612+35*a,130-77*a],
+   points=[[1.6,1596+40*a,129-74*a],[16+d*.4,1611+35*a,130-74*a],
     [48+d*.43,1598+33*a,125-60*a],[62+d,1574+34*a,119-66*a],
     [65+d*1.8+q,1548+23*a,113-57*a],[72+d*1.45+q,1521+16*a,112-57*a],
-    [65+d*2+q,1496+8*a,112-59*a],[62+d*2.65+q,1467,103-51*a],
-    [73+d*2.41+h,1435,97-38*a],[72+2.14*d+q,1404,91-39*a],
+    [65+d*2+q,1496+8*a,112-59*a],[61+d*2.65+q,1467,108-51*a],
+    [70+d*2.41+h,1435,104-38*a],[72+2.14*d+q,1404,91-39*a],
     [66+2.46*d+6*sin(wave),1379,92-31*a],[77+d*2+8*sin(wave+1),1346,102-24*a],
     [66+2.5*d+12*sin(wave),.54*end+605,122-21*a],
     [59+2.7*d+16*cos(wave),end,133-15*a]]
@@ -100,12 +109,25 @@ def style():
    k=i/28
    x=rng.uniform(2,19)
    off=rng.uniform(-5,7)
-   strand([[x,1593+7*k,126+off*.36],[14+11*k,1601+6*k,133+off*.38],[33+7*k,1601+10*k,130+off*.2],
-     [49+6*k,1583+10*k,125+off],[59+6*k,1553+14*k,118+off],[64+12*k,1522+18*k,109+off],
+   strand([[x,1592+7*k,127+off*.36],[14+11*k,1601+6*k,132+off*.38],[33+7*k,1601+10*k,127+off*.2],
+     [49+6*k,1583+10*k,121+off],[59+6*k,1553+14*k,118+off],[64+12*k,1522+18*k,109+off],
      [64+9*k,1494+8*k,109+off],[59+13*k,1473+14*k,103+off]],s,rng.uniform(.14,1.1),.57,4,28,1)
+  # Short, overlapping root strands follow the centre part. No hard hairline.
+  oldstate=rng.bit_generator.state
+  for j in range(54):
+   a=j/53; offset=rng.uniform(-2,2)
+   end = rng.uniform(56,77)
+   points=[[.12+a*.71,1593+19*a+offset,132-11*a],
+     [3+3*a,1597+21*a+offset,135+offset-9*a],
+     [19+6*a,1601+20*a+offset,134+offset-10*a],
+     [40+6*a,1598+9*a+offset,124+offset-4*a],
+     [52+10*a,1570+15*a+offset,120+offset-7*a],
+     [end,1527+17*a+offset,109-6*a]]
+   strand(points,s,rng.uniform(.45,2.3),.7,4,26,1)
+  rng.bit_generator.state=oldstate
   # Wisps crossing the temples, finer than the main locks.
   for i in range(8):
    a=rng.uniform(-4,6)
-   strand([[1,1604,124],[33,1614,132],[57,1583,130],[62+a,1548,122],
+   strand([[1,1600,119],[33,1614,132],[57,1583,130],[62+a,1548,122],
       [64+a,1514,118],[58+a,1486,118],[62+a,1462,104],[76+a,1427,106],
       [67+2*a,1380,107],[67+3*a,1322+i*12,123]],s,rng.uniform(1.15,3.3),.64,6,45,3)

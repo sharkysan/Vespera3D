@@ -20,16 +20,16 @@ function software(o,cam,tex,out){
    let L=.48+.48*l+.24*dl, spec=0;
    if(k===0){
      let t=uv[j+2];
-     L=(.58+.47*l+.22*dl)*(1-t)+(.846+.192*l+.038*dl)*t;
+     L=(.58+.47*l+.22*dl)*(1-t)+(.874+.15*l+.060*dl)*t;
      spec=10*half**21+rim*35+6*edge**2;
    }else if(k===1){
-     L=.84+.24*l+.17*dl;spec=128*half**245+66*half2**190+9*edge*edge;
-     const gx=sign*(X-Math.sign(X)*32.7)+3.3-8*s,gy=p[j+1]-1538.65+5*b;
-     spec+=196*step(gx*gx+gy*gy,1.41,.38)+97*step((gx-5)**2+(gy+.7)**2,.63,.03);
+     L=.84+.24*l+.17*dl;spec=49*half**245+41*half2**190+9*edge*edge;
+     const gx=sign*(X-Math.sign(X)*31.3)+3.3-8*s,gy=p[j+1]-1537.3+5*b;
+     spec+=34*step(gx*gx+gy*gy,1.41,.38)+33*step((gx-5)**2+(gy+.7)**2,.63,.03);
    }else if(k===2){
      let g=Math.abs(y-.27+.12*x);
      L=.81+.23*z;
-     spec=(35*Math.max(0,1-g*g)**17*(.72-.4*x)+7*edge**3+rim*36)*(.3+.7*rgb[j]/23);
+     spec=(48*Math.max(0,1-g*g)**13*(.72-.4*x)+7*edge**3+rim*36)*(.3+.7*rgb[j]/23);
    }else if(k===6||k===8){
      L=.41+.57*l+.25*dl+.19*Math.cos(10*y);
      spec=138*half**42+86*half2**64+rim*74+23*edge**3;
@@ -37,7 +37,7 @@ function software(o,cam,tex,out){
    else if(k===4||k===5){
      spec=(k===4?48:21)*half**19+13*half2**14+rim*35+9*edge*edge;
    }
-   const occ=1-Math.min(.87,ao*(k===0?.57:k===1?.45:k===2?.76:.85));
+   const occ=1-Math.min(.87,ao*(k===0?.44:k===1?.28:k===2?.76:.85));
    m[h+3]=L*occ;m[h+4]=spec*occ*occ;
  }
  for(let i=0;i<count;i+=3){
