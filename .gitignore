@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+*.blend1
+.DS_Store
+models/
+node_modules/
+dist/
+src/viewer/vespera.bin
+src/viewer/rig.json
