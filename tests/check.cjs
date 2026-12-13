@@ -15,6 +15,26 @@ const glb=require('../src/export.js'),render=require('../src/software.js');
   if(smile)assert(o.xyz.some((v,i)=>Math.abs(o.rest[i]-v)>2));
   else assert.deepEqual(o.xyz,o.rest);
  }
+ // Verify the eyes use the new portrait chart. Turning the gaze should
+ // shift the iris centres together while leaving the skin anchored.
+ const [,eyes,nEyes]=o.groups.find(g=>g[0]==='Eyes');
+ for(const direction of [-1,1]){
+   expression(o,0,direction,0);
+   let left=0,right=0;
+   for(let i=0;i<eyes+nEyes;i++){
+     const j=i*3;
+     if(i<eyes){assert.equal(o.uv[j],o.original[j]);continue}
+     const [u,v]=o.uv.subarray(j,j+2);
+     assert(u>0&&u<1254&&v>0&&v<1254);
+     if(Math.abs(v-425)<12&&Math.abs(o.original[j]-(o.rest[j]<0?402:878))<16){
+       assert(Math.abs(o.original[j]-u-direction*22)<.001);
+       if(o.rest[j]<0)left++;else right++;
+     }
+   }
+   assert(left&&right);
+ }
+ expression(o,0,0,0);
+ assert.deepEqual(o.uv,o.original);
  const rawNormals=o.normal.slice();
  const choose=i=>expression(o,...looks[i].sliders.map(n=>n/100),i);
  for(let i=0;i<looks.length;i++){
@@ -54,14 +74,14 @@ const glb=require('../src/export.js'),render=require('../src/software.js');
        }
      }
    }
-   if(horns)fs.writeFileSync('cache/Vespera-3.1.glb',raw);
+   if(horns)fs.writeFileSync('cache/Vespera-3.2.glb',raw);
  }
  const strip=createCanvas(1800,720),bg=strip.getContext('2d');
- for(const [i,angle] of [.128,-.52,1.57].entries()){
+ for(const [i,angle] of [.08,-.55,Math.PI/2].entries()){
    choose(i);
    const width=1200,height=1440,cv=createCanvas(width,height),c=cv.getContext('2d'),im=c.createImageData(width,height);
    let time=Date.now();
-   render(o,{width,height,angle,tilt:i===2?0:.04,span:499,center:1446,pivot:46,light:0,horns:true},pixels,im.data);
+   render(o,{width,height,angle,tilt:i===2?0:.018,span:477,center:1454,pivot:57,light:0,horns:true},pixels,im.data);
    assert(im.data.some((v,i)=>i%4===3&&v===255));
    c.putImageData(im,0,0);c.globalCompositeOperation='destination-over';
    let grad=c.createRadialGradient(600,520,0,600,520,1150);

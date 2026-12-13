@@ -20,12 +20,11 @@ function software(o,cam,tex,out){
    let L=.48+.48*l+.24*dl, spec=0;
    if(k===0){
      let t=uv[j+2];
-     L=(.58+.47*l+.22*dl)*(1-t)+(.874+.15*l+.060*dl)*t;
+     L=(.58+.47*l+.22*dl)*(1-t)+(.881+.137*l+.045*dl)*t;
      spec=10*half**21+rim*35+6*edge**2;
    }else if(k===1){
-     L=.84+.24*l+.17*dl;spec=49*half**245+41*half2**190+9*edge*edge;
-     const gx=sign*(X-Math.sign(X)*31.3)+3.3-8*s,gy=p[j+1]-1537.3+5*b;
-     spec+=34*step(gx*gx+gy*gy,1.41,.38)+33*step((gx-5)**2+(gy+.7)**2,.63,.03);
+     L=.954+.095*l+.045*dl;
+     spec=20*half**145+18*half2**168;
    }else if(k===2){
      let g=Math.abs(y-.27+.12*x);
      L=.81+.23*z;
@@ -37,7 +36,7 @@ function software(o,cam,tex,out){
    else if(k===4||k===5){
      spec=(k===4?48:21)*half**19+13*half2**14+rim*35+9*edge*edge;
    }
-   const occ=1-Math.min(.87,ao*(k===0?.44:k===1?.28:k===2?.76:.85));
+   const occ=1-Math.min(.87,ao*(k===0?.355:k===1?.102:k===2?.76:.85));
    m[h+3]=L*occ;m[h+4]=spec*occ*occ;
  }
  for(let i=0;i<count;i+=3){
@@ -63,6 +62,7 @@ function software(o,cam,tex,out){
      const blend=w*uv[a+2]+u*uv[b+2]+v*uv[d+2];
      const U=Math.max(0,Math.min(W-2,w*uv[a]+u*uv[b]+v*uv[d])),V=Math.max(0,Math.min(H-2,w*uv[a+1]+u*uv[b+1]+v*uv[d+1]));
      const P=4*((U|0)+(V|0)*W),tx=U%1,ty=V%1;
+     const fibre=blend<-.24 ? .25+.8*tex[P]/204 : 1;
      for(let k=0;k<3;k++){
        let C0=rgb[a+k]*w+rgb[b+k]*u+rgb[d+k]*v;
        if(blend>.001){
@@ -71,7 +71,7 @@ function software(o,cam,tex,out){
        }else if(blend<-.001){
          C0*=1+(tex[P]/204-1)*(-blend*2.85);
        }
-       out[4*t+k]=(L*C0+spec*(1-.044*k))*(k===0?tintR:k===2?tintB:1);
+       out[4*t+k]=(L*C0+spec*fibre*(1-.044*k))*(k===0?tintR:k===2?tintB:1);
      }
      out[4*t+3]=255;
     }

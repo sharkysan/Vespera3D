@@ -5,28 +5,13 @@ function atlas(cv,photo){
   g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(photo,0,0);
   let im=g.createImageData(512,1260),d=im.data,seed=7281;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  // A continuous limbal ring surrounds a radial iris, with a slightly warm inner ring.
-  for(let y=0;y<1260;y++)for(let x=0;x<512;x++){
+  // The eye UVs reference the portrait on the two independently fitted
+  // corneas. Keep just the other material swatches in the secondary strip.
+  for(let y=512;y<1260;y++)for(let x=0;x<512;x++){
     let i=(y*512+x)*4,r,g,b;
-    if(y<512){
-      const u=x-256,v=y-256,R=Math.hypot(u,v)/111,a=Math.atan2(v,u),vein=Math.sin(a*76+R*12+Math.sin(a*21)*3);
-      const stria=10*Math.sin(a*156+R*13+2*Math.sin(17*a))+8*Math.sin(a*207+8*R)+vein*13+9*Math.cos(a*30+R*6)+16*(rand()-.5);
-      let h=step(R,.39,.49)*(1-step(R,.805,1.014)),amber=step(R,.76,.45),k=step(R,.95,1.046);
-      h*=.76+.27*Math.sin(a)+.105*Math.cos(4*a+3);
-      const base=11+step(R,.37,.59)*24;
-      r=base+(62+amber*61+stria)*h;g=base-2+(91+amber*2+stria)*h;b=base+1+(72-amber*39+stria*.70)*h;
-      const redness=step(R,1.14,2.25),white=184-75*redness+rand()*6;
-      r+=(white+19*redness-r)*k;g+=(white-9-redness*21-g)*k;b+=(white-11-redness*22-b)*k;
-      const corners=step(Math.abs(u),126,235);
-      const shadow=(.44+.56*step(y,174,275))*(1-.27*corners);
-      g-=9*corners;b-=8*corners;
-      const box=(x,y,rx,ry)=>step(Math.pow(x/rx,4)+Math.pow(y/ry,4),1.55,.35);
-      const gleam=box(u+29+.24*v,v+33,11.3,12.2)*235+box(u+3+.24*v,v+33,6.8,10.6)*163+
-        94*box(u-44,v-33,5.2,5.2)+19*Math.exp(-(((u+3)/68)**2+((v+25)/34)**2));
-      r=r*shadow+gleam;g=g*shadow+gleam;b=b*shadow+gleam*1.05;
-    }else if(y<1024){
-      let t=x+.55*Math.sin(y*.032)+.5*Math.sin(y*.045+x*.07);
-      r=g=b=194+36*Math.sin(t*1.38)+17*Math.sin(t*2.79)+24*Math.cos(t*.47)+26*Math.sin(t*.17)+8*rand();
+    if(y<1024){
+      let t=x+1.41*Math.sin(y*.019+x*.019)+.67*Math.sin(y*.042+x*.065);
+      r=g=b=182+52*Math.sin(t*1.38)+28*Math.sin(t*2.79)+32*Math.cos(t*.47)+34*Math.sin(t*.17)+10*rand();
     }else{
       r=g=b=y>1239?255:212+36*(rand()-.5)+7*Math.cos(y*.95+x*1.91);
     }
@@ -49,7 +34,7 @@ function read(buf){
    }
    let U=1510,V=1248;
    if(k===0){U=u*1254;V=w*1254}
-   if(k===1){U=1274+504*Math.max(.008,Math.min(.992,u));V=4+504*w;t=1}
+   if(k===1){U=u*1254;V=w*1254;t=1}
    if(k===2){U=1274+504*u;V=516+w*504;t=-.30}
    if(k===4||k===5||k===7){U=1274+504*(.5+.483*Math.sin(xyz[j]*.018+xyz[j+2]*.012));V=1030+186*(.5+.49*Math.cos(xyz[j+1]*.019+xyz[j+2]*.011));t=-.18}
    uv[j]=U;uv[j+1]=V;uv[j+2]=t;
@@ -58,9 +43,10 @@ function read(buf){
 }
 // Rotate the shoulders against the hips, with a soft transition through the
 // cervical spine. Each pose is evaluated from the bind coordinates.
+// Slider order matches expression() -- smile, gaze, brow.
 const looks=[
- {label:'Soft',sliders:[16,-27,-31],body:-.335,lift:-.035,roll:.058,nod:.026},
- {label:'Playful',sliders:[64,-62,30],body:.33,lift:.065,roll:-.156,nod:.076},
+ {label:'Soft',sliders:[0,0,0],body:-.36,lift:-.037,roll:.023,nod:0},
+ {label:'Playful',sliders:[50,-43,31],body:.33,lift:.065,roll:-.156,nod:.076},
  {label:'Poised',sliders:[-54,8,-18],body:-.52,lift:.038,roll:.003,nod:-.055}
 ];
 function stance(obj,id){
@@ -102,11 +88,16 @@ function expression(obj,smile,gaze,focus,pose=-1){
   const end=obj.groups.find(g=>g[0]==='Collar')[1];
   for(let i=0,j=0;i<end;i++,j+=3){
     const k=finish[2*i];
-    if(k===1){uv[j]=Math.min(1776,Math.max(1276,original[j]-gaze*66));continue}
+    if(k===1){
+      const u=original[j],v=original[j+1];
+      const weight=step(Math.abs(u-(rest[j]<0?402:878)),107,50)*step(Math.abs(v-425),35,24);
+      uv[j]=u-gaze*22*weight;
+      continue;
+    }
     const x=rest[j],y=rest[j+1],z=rest[j+2];if(y<1418||z<65)continue;
     const q=Math.abs(x),s=Math.sign(x),fr=step(z,70,121);
     const g=(x,a,w)=>Math.exp(-(((x-a)/w)**2));
-    const corner=smile*fr*g(q,27,14)*g(y,1472,13),cheek=smile*g(q,37,20)*g(y,1498,23)*fr;
+    const corner=smile*fr*g(q,27,15)*g(y,1469,13),cheek=smile*g(q,37,20)*g(y,1498,23)*fr;
     const inner=focus*fr*g(q,21,19)*g(y,1551,9),outer=focus*fr*g(q,45,18)*g(y,1556,9);
     xyz[j]=anchor[j]+s*(corner*2.6+cheek*.84-inner*1.75);
     xyz[j+1]=anchor[j+1]+corner*(3.7-.65*s)+cheek*2.65-3.4*inner+1.55*outer;

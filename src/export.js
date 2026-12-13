@@ -1,6 +1,6 @@
 // Bake the current expression into one portable GLB. All eight objects stay separate.
 function glb(o,texture,horns=true){
- const j={asset:{version:'2.0',generator:'Vespera Portrait Studio 3.1'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],images:[],textures:[{source:0}],buffers:[{}]};
+ const j={asset:{version:'2.0',generator:'Vespera Portrait Studio 3.2'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],images:[],textures:[{source:0}],buffers:[{}]};
  const chunks=[];let length=0;
  function append(bytes){
    const id=j.bufferViews.push({buffer:0,byteOffset:length,byteLength:bytes.byteLength})-1;

@@ -68,8 +68,8 @@ def dress():
  c=mix(c,[179,119,62],clip(trim,0,.96))
  k=np.where(suit<.55,0,np.where(trim>.65,6,np.where((leather>.6)|(panelin>.6),4,5)))
  # A single dermal surface connects the jaw to the collar.
- uv,mask=mapping(base)
- skin=V(224+3*S(y,1411,1480),162+8*S(y,1411,1480),134+10*S(y,1411,1480))
+ uv,mask=mapping(p)
+ skin=V(205+1*S(y,1411,1480),144+2*S(y,1411,1480),103+7*S(y,1411,1480))
  # Subtle warm shifts in the throat, collarbones and over the sternum.
  skin-=V(14,21,20)*(G(y,1342+.18*q+5*sin(.041*q),10)*mask)[:,None]
  skin-=V(15,19,15)*(G(y,1338,10)*G(q,0,11)+G(y,1410,28)*.85)[:,None]
@@ -83,7 +83,7 @@ def dress():
  return p
 def collar(p):
  # A small gem set into the left side of the nose, as on the original character.
- loc=np.array([13.,1498.4,0.])
+ loc=np.array([13.7,1492.0,0.])
  loc[2]=cast(p,faces)(loc[0],loc[1])
  ball('Collar',loc,[1.45,1.45,1.32],[213,166,106],6,16,10)
  ball('Collar',loc+[.28,.1,.94],[.9,.9,.86],[241,226,210],6,16,10)

@@ -2,6 +2,9 @@
 from geometry import *
 def strand(controls,side,rad,aspect=.67,n=9,m=48,fly=5):
  p=np.array(controls,float)
+ # Sweep the temple hair out past the full brow and over the ear.
+ p[:,0]+=S(p[:,0],21,58)*G(p[:,1],1528,78)*S(p[:,2],40,111)*11.7
+ p[:,2]-=S(p[:,0],48,75)*G(p[:,1],1525,70)*S(p[:,2],52,118)*15.
  p[:,0]*=side
  d=np.r_[0,np.linalg.norm(np.diff(p,axis=0),axis=1).cumsum()]
  path=CubicSpline(d/d[-1],p,axis=0,bc_type="natural")
@@ -64,6 +67,18 @@ def style():
  shade=18+6*cos(x*4)+3*sin(7*x+t)
  surface('Hair',crown,V(shade,shade*.85,shade*.86),2,uv=V((x+23)/46,t),wrap=False)
  for s in [-1,1]:
+  # Round the crest between the side lengths and the front curtain.
+  state=rng.bit_generator.state
+  for i in range(18):
+   u=i/17
+   d=rng.uniform(-2.4,2.4)
+   a=1605+32*u+d
+   strand([[.51,1598+40*u,131-67*u],[11,a+2.5,138-65*u],
+       [28,a+7,137-66*u],[45,a+1,130-61*u],
+       [66,1580+32*u,127-66*u],[75+6*u,1548+27*u,118-61*u],
+       [74+10*u,1512+22*u,121-59*u],[68+15*u,1476+17*u,117-56*u],
+       [73+21*u,1439+16*u,110-48*u]],s,rng.uniform(1.1,4.8),.66,7,46,4)
+  rng.bit_generator.state=state
   # Wavy locks fan out from a central part into the front curtain.
   for i in range(21):
    a=i/20
@@ -72,7 +87,7 @@ def style():
    q=rng.uniform(-4,4)
    end=rng.uniform(1248,1327)+9*s
    h=sin(9*a)*3
-   points=[[1.6,1596+40*a,129-74*a],[16+d*.4,1611+35*a,130-74*a],
+   points=[[1.25,1596+40*a,129-74*a],[16+d*.4,1611+35*a,130-74*a],
     [48+d*.43,1598+33*a,125-60*a],[62+d,1574+34*a,119-66*a],
     [65+d*1.8+q,1548+23*a,113-57*a],[72+d*1.45+q,1521+16*a,112-57*a],
     [65+d*2+q,1496+8*a,112-59*a],[61+d*2.65+q,1467,108-51*a],
@@ -112,18 +127,43 @@ def style():
    strand([[x,1592+7*k,127+off*.36],[14+11*k,1601+6*k,132+off*.38],[33+7*k,1601+10*k,127+off*.2],
      [49+6*k,1583+10*k,121+off],[59+6*k,1553+14*k,118+off],[64+12*k,1522+18*k,109+off],
      [64+9*k,1494+8*k,109+off],[59+13*k,1473+14*k,103+off]],s,rng.uniform(.14,1.1),.57,4,28,1)
+  # Irregular fine root fibres along the centre part. A few of the
+  # shortest wisps spread across the brow line below the swept-back hair.
+  state=rng.bit_generator.state
+  for j in range(50):
+   u=j/49
+   drift=rng.uniform(-2,2)
+   jitter=rng.uniform(-2,4)
+   strand([[.15+.57*u,1594-2*u+jitter,133+drift],
+      [5+u*3,1598+3*u+jitter,137+drift],
+      [17+u*7,1600+3*u+jitter,135+drift],
+      [38+u*6,1594+5*u+jitter,126+drift],
+      [49+7*u,1573+11*u+jitter,119+drift],
+      [58+6*u,1548+14*u+jitter,117+drift],
+      [64+u*5,1527+14*u,109+drift]],s,rng.uniform(.14,.56),.63,4,25,1)
+  rng.bit_generator.state=state
   # Short, overlapping root strands follow the centre part. No hard hairline.
   oldstate=rng.bit_generator.state
   for j in range(54):
    a=j/53; offset=rng.uniform(-2,2)
    end = rng.uniform(56,77)
-   points=[[.12+a*.71,1593+19*a+offset,132-11*a],
+   points=[[.12+a*.71,1594+19*a+offset,132-11*a],
      [3+3*a,1597+21*a+offset,135+offset-9*a],
      [19+6*a,1601+20*a+offset,134+offset-10*a],
      [40+6*a,1598+9*a+offset,124+offset-4*a],
      [52+10*a,1570+15*a+offset,120+offset-7*a],
      [end,1527+17*a+offset,109-6*a]]
    strand(points,s,rng.uniform(.45,2.3),.7,4,26,1)
+  rng.bit_generator.state=oldstate
+  # A handful of face framing tendrils break up the heavy side lengths.
+  for i in range(11):
+   k=i/10
+   jitter=rng.uniform(-3,2)
+   strand([[2,1614,123],[27,1610,132],[47+3*k,1589,133],
+       [55+6*k+jitter,1562,128],[60+7*k+jitter,1532,120],
+       [60+7*k+jitter,1502,122],[53+6*k+jitter,1475+10*k,121],
+       [56+5*k+jitter,1447+10*k,117],[63+13*k,1418+15*k,120],
+       [57+14*k,1402+15*k,121],[53+9*k,1370+20*k,126]],s,rng.uniform(.33,1.3),.65,5,42,3)
   rng.bit_generator.state=oldstate
   # Wisps crossing the temples, finer than the main locks.
   for i in range(8):

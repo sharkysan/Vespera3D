@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id),studio=$('studio'),editor=$('panel'),portrait=$('figure');
 const mobile=()=>innerWidth<=760, wide=()=>innerWidth>1020&&innerHeight>=640;
-let canvas=portrait,model,tex,texture,paint,ctx,rev=0,lastFrame=0,busy=0,spinning=false,angle=.128,tilt=.04,pose=0,zoom=1,pan=0,light=0,mode=1,timeout,still;
-const camera=[[312,1519,75,300],[477,1449,46,432],[1970,830,25,612]];
+let canvas=portrait,model,tex,texture,paint,ctx,rev=0,lastFrame=0,busy=0,spinning=false,angle=.08,tilt=.018,pose=0,zoom=1,pan=0,light=0,mode=1,timeout,still;
+const camera=[[312,1519,75,300],[418,1481,57,405],[1970,830,25,612]];
 const svg=s=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+s+'</svg>';
 const frames=[
  svg('<path d="M5 8V4h4m6 0h4v4M5 16v4h4m6 0h4v-4"/><ellipse cx="12" cy="12" rx="4.5" ry="6"/>'),
@@ -42,7 +42,7 @@ $('ranges').oninput=apply;
 function setLook(i){
  pose=i;
  const values=looks[i]?.sliders||[0,0,0];
- ['smile','brow','gaze'].forEach((id,j)=>$(id).value=values[j]);
+ ['smile','gaze','brow'].forEach((id,j)=>$(id).value=values[j]);
  select('looks',pose);apply();
 }
 options('looks',looks.map(l=>l.label),setLook);
@@ -52,7 +52,7 @@ $('edit').onclick=()=>panel(editor.hidden);
 $('horns').onchange=()=>request();
 function magnify(d){zoom=Math.max(.63,Math.min(3.8,zoom*d));request(true)}
 $('plus').onclick=()=>magnify(1.22);$('minus').onclick=()=>magnify(1/1.22);
-$('reset').onclick=()=>{angle=.128;mode=1;spinning=false;tilt=.04;pan=0;zoom=1;buttons();select('frames',mode);request()};
+$('reset').onclick=()=>{angle=.08;mode=1;spinning=false;tilt=.018;pan=0;zoom=1;buttons();select('frames',mode);request()};
 function notice(msg){$('status').textContent=msg;$('status').hidden=false;clearTimeout(timeout);timeout=setTimeout(()=>$('status').hidden=true,2500)}
 function fallback(){
  if(!canvas.getContext('2d')){let copy=canvas.cloneNode();canvas.replaceWith(copy);canvas=copy;bind()}
@@ -126,7 +126,7 @@ $('snap').onclick=()=>{
  let bg=g.createRadialGradient(cv.width*.5,cv.height*.37,0,cv.width*.5,cv.height*.37,Math.max(cv.width,cv.height)*.75);
  bg.addColorStop(0,['#f7f2ed','#f8e6d2','#e5edf1'][light]);bg.addColorStop(1,['#ada298','#ac7762','#8597aa'][light]);
  g.fillStyle=bg;g.fillRect(0,0,cv.width,cv.height);g.drawImage(canvas,0,0);
- cv.toBlob(file=>download(file,'Vespera-3.1.png'));
+ cv.toBlob(file=>download(file,'Vespera-3.2.png'));
 };
 $('save').setAttribute('aria-label','Export GLB');
 $('save').onclick=async()=>{
@@ -135,7 +135,7 @@ $('save').onclick=async()=>{
  try{
  const blob=await new Promise(resolve=>texture.toBlob(resolve,'image/jpeg',.97));
  const file=glb(model,new Uint8Array(await blob.arrayBuffer()),$('horns').checked);
- download(file,'Vespera-3.1.glb');notice('GLB ready');
+ download(file,'Vespera-3.2.glb');notice('GLB ready');
  }catch(e){notice('Unable to export model');console.error(e)}finally{$('save').disabled=false}
 };
 async function start(){
