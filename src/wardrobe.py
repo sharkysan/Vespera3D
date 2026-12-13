@@ -156,6 +156,8 @@ def outfit(sun):
             sx=cf+side*(cx+rx*.74*si)
         if kind=='boot' and sun:
             iy=mx(iy,1060-23*sm(co,0,.82))
+        if kind in ('thigh','arm','boot'):
+            x,z=register_limb(x,y,z,center,cz,side,kind=='arm')
         if kind=='arm' and sun:
             fx=mx(51,mn(361,fx))
             iy=mn(iy,752)+sm(y,1064,1098)*4

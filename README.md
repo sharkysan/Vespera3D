@@ -1,6 +1,26 @@
-# Vespera · 3D Doll Studio
+# Vespera 2.0 · Atelier
 
-Open **dist/index.html** directly in a recent Chrome, Edge, Firefox or Safari browser. Everything is embedded. The viewer supports WebGL 2 and has a software fallback.
+Vespera is an interactive 3D character studio with a modular fantasy wardrobe. Rotate the figure, combine costume pieces, choose a pose and expression, then export a rigged model. The viewer runs locally and needs no account, external services or runtime downloads.
+
+## Quick start
+
+For a source checkout, install Node.js 20+ with npm and Python 3.12. From the project root, run
+
+```sh
+npm ci
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python build.py --test
+```
+
+On Windows use `.venv\Scripts\python.exe` in place of `.venv/bin/python`. Open **dist/index.html** in a recent Chrome, Edge, Firefox or Safari browser. If you already have the standalone HTML download, open it directly. Build output, sample GLBs, the Blender scene and installed dependencies stay out of the GitHub source tree.
+
+## What's new in Atelier
+
+- The torso and limbs use contours sampled from a subdivided MakeHuman body. The fitted surfaces retain the existing wardrobe seams and facial rig.
+- The Original outfit has overlapping scales, rolled trim, gem settings, linked chains, thigh straps and buckles. Use **Armour detail** for a closer look.
+- **Motion → Lighting** switches between Studio, Moon and Ember. Three.js uses WebGL 2 for skinning, per-material lighting and surface detail. A software renderer keeps the same geometry and controls on devices without WebGL 2, with simpler shading.
+- GLB and Blender exports carry separate material slots with metal and roughness settings. Browser lighting, microdetail shading and camera-dependent texture blending stay in the viewer.
 
 ## Dress the doll
 
@@ -42,28 +62,27 @@ The 158 bones comprise 48 body and accessory bones, 24 hair guides, 44 skirt gui
 
 The source of the simulation is **src/viewer/motion.js**. The exported GLBs and the Blender file store sampled bone animation, so playback requires no custom simulation code. Rerun the build after editing solver parameters. The simulation has no full cloth collision solver or strand-level grooming. Strong wind and extreme joint angles can cause hair, clothing or wings to intersect. The garment slots include sections of the limbs, so use the supplied groups together.
 
-## Rebuild
+## Build models and run additional checks
 
-The prebuilt viewer works without installing any software. To develop the viewer, use Python 3.12 with NumPy and SciPy. From the project root, run
+Add `--glb` to the build command to export four sample GLBs. This requires ImageMagick 7 on PATH. Add `--blend` to generate those GLBs and assemble the editable Blender project. This also requires Blender 4.3 or later on PATH. To build and verify everything, run
 
-    python3 -m venv .venv
-    .venv/bin/python -m pip install -r requirements.txt
-    .venv/bin/python build.py
+```sh
+.venv/bin/python build.py --test --blend
+blender -b models/Vespera.blend --python-exit-code 1 -P tests/blender_check.py
+```
 
-On Windows use .venv/Scripts/python.exe in place of .venv/bin/python. To run the optional tests, add --test with Node.js 20 or later on PATH. To regenerate the GLBs, add --glb with Node.js and ImageMagick 7 on PATH. The --blend option also needs Blender 4.3 or later, and runs the GLB export first. The complete build command is
+On Linux with Mesa EGL and GLESv2, run `.venv/bin/python tests/shaders.py` to compile and link the GLSL shaders without a display. This check covers the shader program only. To check browser integration, open the viewer with WebGL 2 enabled and inspect the `data-engine` attribute of `main` in developer tools. It reads `Three.js` or `Software`.
 
-    .venv/bin/python build.py --test --blend
-
-After a full build, verify the saved armature, packed texture, shape drivers and seamless motion with
-
-    blender -b models/Vespera.blend --python-exit-code 1 -P tests/blender_check.py
-
-For unbundled development, serve src/viewer locally after building. The deployable website consists of dist/index.html alone.
+For unbundled development, run `python3 -m http.server 8000 --directory src/viewer` after building and visit <http://localhost:8000/>. After changes to the GPU module, rebuild its bundle with `node tools/bundle.cjs`. Deploy only **dist/index.html**.
 
 ## Project structure
 
 | Path | Purpose |
 | --- | --- |
+| src/human.py | Subdivide the MakeHuman reference, extract body contours and fit the torso and limbs |
+| src/atelier.py | Generate overlapping scales, trim, fittings, straps and the leather belt |
+| src/materials.py | Generate the leather, metal, scale and fabric swatches and detail texture |
+| src/viewer/gpu.js | Skin and shade the active pieces with Three.js and GLSL ES |
 | src/hands.py | Generate the hand surfaces, webbing, gloves and nails and preserve the individual finger weights |
 | src/viewer/expressions.js | Calculate the five facial shapes and their changes to surface normals |
 | src/head.py and src/assets | Fit the anatomical head and eye geometry to the supplied character |
@@ -89,5 +108,9 @@ To change the silhouette, edit the Python geometry and rebuild. To add a new slo
 The portrait is a reconstruction. The browser blends the frontal and side projections as the camera moves. Standard GLBs use a fixed texture projection, so some joins, especially at the cheeks, shoulders and waist, can look different in another renderer. Each GLB contains the shared atlas, including reference imagery for all three outfits. Keep that in mind before sharing it.
 
 ## Credits
+
+The [MakeHuman Community core assets](src/assets/human/README.md) provide the CC0 base mesh, body targets and reference weights. The linked file lists each source at its upstream revision. The Python build reads these data files directly. No MakeHuman installation is required.
+
+The viewer uses [Three.js](https://github.com/mrdoob/three.js) under the MIT licence. The offline build includes the licence notice. esbuild bundles the renderer during the build.
 
 The anatomical head and eyes come from Blender Studio Human Base Meshes 1.4.1, realistic female by Dan Ulrich (CC0), distributed as the aligned bl_f.glb in [Headmap](https://github.com/headmap-app/headmap/tree/main/assets/heads). Its original notice is included in src/assets. The asset blob SHA is 10e9e55e5ead1dc417daa0a8cee35eb02a3cbf8b. Vespera uses a fitted version of the mesh, with new materials. The supplied turnaround and generated portrait, profile and alternate outfit studies are the texture sources. The asset's CC0 notice applies to that Blender base mesh.

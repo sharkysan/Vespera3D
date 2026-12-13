@@ -1,6 +1,7 @@
 """Parametric sculpture. Dimensions and the three texture projections are calibrated to atelier.jpg."""
 import numpy as np, struct
 from fit import front_shape
+from human import register_limb,register_body
 from scipy.interpolate import PchipInterpolator as P, CubicSpline as C
 from numpy import sin,cos,pi,exp,sqrt,abs,clip,maximum as mx,minimum as mn,where as sel
 from pathlib import Path
@@ -244,8 +245,11 @@ group=14
 locks(mesh)
 group=4
 exec((Path(__file__).resolve().parent/'anatomy.py').read_text())
+exec((Path(__file__).resolve().parent/'atelier.py').read_text())
 core()
 bodice(0)
+platework()
+hipbelt()
 def torso():
     # Lower waist panel and belt meet the shared torso at the waist ring.
     global group
@@ -262,7 +266,15 @@ def torso():
     z+=sm(t,0,.34)*(3*g(q,49,34)*g(y,880,70)-5*g(x,-4,6)*g(y,928,6))
     z+=sm(-t,0,.6)*(6*g(q,0,14)*g(y,900,100)-12*g(q,71,39)*g(y,1068,53)+19*g(q,0,8)*g(y,1089,46))
     ring(y,x,z)
-    mesh(x,y,z,(289.7+sin(a)*fw,mn(y,1132)),(1244-sin(a)*bw*.964,mn(y,1131)),sm(-t,-.3,.34),mat=0,wrap=True)
+    # Project the belt separately from the sides of the hip.
+    ax=sel(t>0,289.7+sin(a)*fw,1244-sin(a)*bw*.964)
+    hide=sm(abs(x),74,104)*sm(y,1004,1052)
+    hide=mx(hide,sm(abs(x),63,120)*sm(y,960,920))
+    # Match the shared waist ring and feather the projection into the belt.
+    join=sm(y,948,920)
+    ax+=join*(sel(t>0,289+96*np.tanh(x/106),1245-48*np.tanh(x/73))-ax)
+    hide+=join*(sm(abs(t),.84,.36)-hide)
+    mesh(x,y,z,(ax,mn(y,1131)),tile(0,u,v),hide,mat=0,wrap=True)
     group=4
     # Central overlapping scales on the breastplate.
     for yy,num in [(735,1),(757,2),(779,3),(802,2),(821,1)]:
@@ -359,17 +371,19 @@ def limb(s,rows,N=68,M=42,typ=0,offset=0,flags='',exponent=1):
         sy=clip(y+14*(1-abs(co))-7,558,760)
         by=clip(yy,570,710)
     if 'arm' in flags:
-        # The top of the arm is tucked beneath the overlapping shoulder shells.
-        cut=np.argmax(y[:,0]>816)
-        sl=slice(0,cut)
-        mesh(x[sl],yy[sl],z[sl],(2560+88+13*co[sl],1448+clip(516+(yy[sl]-780)*.61,478,550)+6*si[sl]),(sel(co>0,fx,bx)[sl],sel(co>0,fy,by)[sl]),sm(yy[sl],785,813)*sm(abs(si[sl]),.92,.57),mat=0,reverse=s<0,wrap=True)
-        sl=slice(cut-1,None)
-        mesh(x[sl],yy[sl],z[sl],(sel(co>0,fx,bx)[sl],sel(co>0,fy,by)[sl]),(2560+88+13*co[sl],1448+clip(516+(yy[sl]-780)*.61,478,553)+6*si[sl]),k[sl],mat=typ,reverse=s<0,wrap=True)
+        x,z=register_limb(x,yy,z,p,(l+r)*.5-780,s,True)
+        # Skin with a continuous material across the elbow.
+        skin=tile(0,u,v)
+        mesh(x,yy,z,skin,tile(12,u,v),.22+.17*g(yy,863,19)+.36*sm(yy,809,755),mat=0,reverse=s<0,wrap=True)
         return
     if flags=="leg":
+        x,z=register_limb(x,yy,z,p,(l+r)*.5-780,s,False)
         ring(yy,x,z,s)
-        fy=sel((yy>1211)&(yy<1239),clip(fy,1217,1237),fy)
-        by=sel((yy>1211)&(yy<1239),clip(by,1220,1240),by)
+        # Cross-fade to an unbroken skin chart away from the hip.
+        blend=mx(sm(yy,1104,1152),sm(abs(x),59,94)*sm(yy,1020,1050))
+        px=sel(co>0,fx,bx);py=mn(yy,1154)
+        mesh(x,yy,z,(px,py),tile(0,u,v),blend,mat=0,reverse=s<0,wrap=True)
+        return
     # Side-view registration for inner surfaces that are hidden in the turnaround
     mesh(x,yy,z,(sel(co>0,fx,bx),sel(co>0,fy,by)),(sx,sy),k,mat=typ,reverse=s<0,wrap=True)
 def shoulder(s):
@@ -421,6 +435,11 @@ def shoulder(s):
                    [790,763,702,656,630,609,630,648,691,754,790])(clip(sx,255,590))
             sy=mx(sy,minY+3)
             sy=mn(sy,799+5*abs(coord))
+        # Rolled edge and peened fasteners follow each plate.
+        cord(x[-2]+1.01*s,y[-2]+.14,z[-2],1.35,6)
+        cord(x[-5]+1.18*s,y[-5],z[-5],.67,11,n=5)
+        for ii in (6,28,50):
+            dome(x[-6,ii]+s*1.8,y[-6,ii],z[-6,ii],2.36,2.36,2.36,spot(2))
         # Metallic undersides are rolled inward, so no open edges show through.
         mesh(x,y,z,(1536+sx,sy),mat=1,reverse=s>0)
         u,v=grid(56,5)
@@ -458,8 +477,10 @@ for s in [-1,1]:
     hand(s,0)
     bind_parts(startArm,"arm")
     # legs, thigh belts, boots
-    limb(s,[[994,54,133,705,860,51,131],[1033,12,152,683,874,9,154],[1069,1,161,666,874,0,161],[1093,0,166,664,874,0,166],[1125,1,166,669,875,0,167],[1150,5,164,680,878,4,166],[1173,12,159,696,877,10,163],[1181,12,160,700,879,10,161],[1184,9,161,700,881,9,161],[1203,11,158,702,882,11,160],[1208,15,156,708,879,16,158],[1248,21,151,709,875,21,154],[1298,26,146,710,871,25,144],[1318,28,142,711,865,30,139],[1350,33,139,712,859,33,136],[1394,37,140,711,848,37,138],[1433,40,139,702,836,40,139],[1483,41,143,692,827,41,144],[1513,45,145,692,826,45,144]],N=98,M=46,flags='leg')
+    legdata=[[994,54,133,705,860,51,131],[1033,12,152,683,874,9,154],[1069,1,161,666,874,0,161],[1093,0,166,664,874,0,166],[1125,1,166,669,875,0,167],[1150,5,164,680,878,4,166],[1173,12,159,696,877,10,163],[1181,12,160,700,879,10,161],[1184,9,161,700,881,9,161],[1203,11,158,702,882,11,160],[1208,15,156,708,879,16,158],[1248,21,151,709,875,21,154],[1298,26,146,710,871,25,144],[1318,28,142,711,865,30,139],[1350,33,139,712,859,33,136],[1394,37,140,711,848,37,138],[1433,40,139,702,836,40,139],[1483,41,143,692,827,41,144],[1513,45,145,692,826,45,144]]
+    limb(s,legdata,N=118,M=58,flags='leg')
     split_last(1224,7,10)
+    gaiter(s,legdata)
     group=10
     limb(s,[[1480,43,149,686,838,43,149],[1491,37,156,677,838,37,156],[1525,38,156,680,833,38,156],[1560,40,155,682,816,40,155],[1610,46,150,688,810,46,150],[1680,54,142,694,803,54,142],[1721,57,141,693,803,57,141],[1742,56,141,690,806,56,141],[1780,53,145,686,827,53,145],[1805,53,150,684,851,53,149],[1819,51,157,683,890,54,147],[1833,50,164,684,909,56,146],[1851,51,165,684,914,58,143],[1860,54,164,684,914,58,142],[1871,59,162,687,910,60,140],[1874,64,157,692,903,62,136]],N=72,M=42,typ=1,flags='boot',exponent=.77)
     # dark boot soles
@@ -485,14 +506,23 @@ for s in [-1,1]:
     for k in range(2):
         chainStart=len(parts)
         def chain(t):
-            a=t*2.07+.55
-            return vec(s*(154+11*t)*sin(a),1020-43*t+(64+43*k)*sin(t*pi),-13+(133+10*t)*cos(a))
-        t=np.linspace(0,1,44)
+            fall=sin(pi*t)
+            # The last link meets the lower edge of each belt ring.
+            return vec(s*(83+(93+5*k)*fall),1016-9*t+(53+36*k)*fall,
+                       -11+(109+5*k*fall)*cos(t*pi))
+        # Interlocking elliptical links with alternating orientation.
+        lookup=np.linspace(0,1,501)
+        long=chain(lookup)
+        lengths=np.r_[0,np.cumsum(np.linalg.norm(np.diff(long,axis=0),axis=1))]
+        t=np.interp(np.linspace(0,lengths[-1],int(lengths[-1]/7)),lengths,lookup)
         p=chain(t)
-        tubeColor([list(j)+[1.8] for j in p],'gold',n=6,m=50)
-        for j in range(0,42,2):
-            a=p[j];b=p[j+1]
-            dome(*((a+b)/2),2.5,2.7,2.7,(232,1015),n=6,m=4)
+        tangents=normalize(np.gradient(p,axis=0))
+        side=normalize(np.cross(tangents,[0,1,0]))
+        theta=np.linspace(0,2*pi,12)
+        for j,(c,d,b) in enumerate(zip(p,tangents,side)):
+            if j%2:b=np.cross(d,b)
+            q=c+4.45*cos(theta[:,None])*d+2.66*sin(theta[:,None])*b
+            cord(*q.T,1.,2,n=5)
         bind_parts(chainStart,"chain"+str(k))
 group=13
 # Bat wings: separate curved membranes, five supporting spars, and tapered claws
@@ -567,7 +597,7 @@ for j in (102,106):
         mesh(x[sl],y[sl],z[sl]+dz,(2560+205+2*sin(u[sl]*64),1448+529+2*cos(v[sl]*250)),mat=2)
 # Interleaved data. All texture coordinates stay in the source photograph's space.
 V=[];I=[];offs=0
-ranges=[];skin_sections=[]
+ranges=[];skin_sections=[];finishes=[]
 for key in list(range(7))+[15]+list(range(7,15))+[16]:
     for piece,((p,f),grp) in enumerate(zip(parts,groups)):
         if grp!=key:continue
@@ -576,12 +606,36 @@ for key in list(range(7))+[15]+list(range(7,15))+[16]:
             if skin_sections and skin_sections[-1][2]==name and skin_sections[-1][1]==offs:
                 skin_sections[-1][1]+=len(p)
             else:skin_sections.append([offs,offs+len(p),name])
+        # The shader and the portable PBR materials share the same surface IDs.
+        mat=int(np.median(p[:,11]))
+        tag=bindings.get(piece,'')
+        kind=1
+        if key==0:kind=0
+        elif key==1:kind=5
+        elif key==14:kind=4
+        elif key in [16,9]:kind=7
+        elif key==13:kind=6
+        elif key==15:kind=0
+        elif key in [8,5]:kind=1
+        elif key in [3,6,12]:kind=3
+        elif key in [4,10] and mat==1:kind=3
+        if mat==2:kind=2
+        if key in [4,6,7,10] and mat==0 and (tag or key in [7,10]):kind=0
+        if key in [4,5] and (tag=='palm' or tag in digits) and mat!=2:kind=1
+        if key==4 and tag=='arm' and mat==0:kind=0
+        U,VV=p[0,6:8]
+        if 1480<=U<2504 and 2090<=VV<3114:
+            k=int((U-1480)//256)+4*int((VV-2090)//256)
+            kind=[0,1,2,8,8,8,3,3,1,1,1,2,0,0,3,9][k]
+        if tag.startswith('chain'):kind=2
+        if finishes and finishes[-1][1]==kind:finishes[-1][0]=offs+len(p)
+        else:finishes.append([offs+len(p),kind])
         V.append(p);I.append(f+offs);offs+=len(p)
     assert offs and (not ranges or offs>ranges[-1][0]),key
     ranges.append([offs,sum(f.size for f in I)])
 import json
 rp=root/'rig.json'
-rp.write_text(json.dumps({**json.loads(rp.read_text()),"sections":skin_sections},separators=(',',':')))
+rp.write_text(json.dumps({**json.loads(rp.read_text()),"sections":skin_sections,"finishes":finishes},separators=(',',':')))
 p=np.vstack(V);f=np.vstack(I).astype('<u4')
 print(len(parts),len(p),len(f))
 data=np.zeros((len(p),12),dtype='<i2')

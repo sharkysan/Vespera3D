@@ -31,6 +31,7 @@ def body_surface(a,y,style=-1):
         -1.3*g(X,62,8)*g(y,869,41)
         -4*g(x,-4,7)*g(y,929,8))
     z+=sm(-t,0,.66)*(6.3*g(x,0,12)*g(y,784,168)-3.4*g(X,65,33)*g(y,655,55))
+    x,z=register_body(x,y,z)
     if style==-1:
         # The foundation sits inside the tighter jacket and the plated corsets.
         z-=sm(t,0,.64)*sm(y,639,714)*sm(y,833,773)*(3+4*g(X,64,45))
@@ -77,6 +78,7 @@ def core():
         ty=sel(y>594,1448+clip(456+(y-615)*.56,446,550),ty)
         if rear:side*=.65
         px=sel(y>804,1245-x*.918 if rear else 289+x*.966,px)
+        if rear:px+=sm(y,895,920)*(1245-48*np.tanh(x/73)-px)
         py=sel(y>804,clip(y,835,920),py)
         # Opaque foundation cut to stay below all three necklines.
         foundation=sm(y,762 if rear else 731,767 if rear else 737)*sm(y,811,803)
@@ -87,6 +89,18 @@ def core():
         tx=sel(y>818,1245-x*.83,tx)
         ty=sel(y>818,clip(y,843,920),ty)
         if not rear:mix+=sm(t,.44,0)*sm(y,824,850)
+        # Feather the flank chart instead of projecting the arm onto the rib cage.
+        fade=sm(y,817,841)*sm(t,.86,.28)
+        tx=sel(y>827,1487+242*u,tx)
+        ty=sel(y>827,2097+242*v,ty)
+        mix=sel(y>827,fade,mix)
+        if not rear:
+            # Keep the embossed lower edge clear of the exposed waist.
+            py=sel(y>810,mx(py,845-16*t),py)
+            px=sel(y>810,289+96*np.tanh(x/106),px)
+        mix=sel(y>817,sm(t,.84,.36),mix)
+        tx=sel(y>817,1487+242*u,tx)
+        ty=sel(y>817,2097+242*v,ty)
         mesh(x,y,z,(px,py),(tx,ty),mix,mat=0)
 
 # Each neckline follows the pattern in its own texture. At the sides the

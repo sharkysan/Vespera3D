@@ -18,6 +18,10 @@ class Figure {
         this.rigStart=Math.min(this.rigStart,j);this.rigEnd=j+13;
       }
     }
+    this.surface=new Uint8Array(nv);
+    this.light=0;
+    let first=0;
+    for(const [last,kind] of rig.finishes){this.surface.fill(kind,first,last);first=last}
     this.original=this.v.slice(this.rigStart,this.rigEnd);
     for(let j=this.rigStart;j<this.rigEnd;j+=13)this.v[j+12]=0;
     this.zip=0;
@@ -163,6 +167,7 @@ class Figure {
     function step(a,b,k){const t=Math.min(1,Math.max(0,(k-a)/(b-a)));return t*t*(3-2*t)}
     const pose=this.skeleton.palette,head=this.skeleton.head*16;
     const faceMix=step(.81,.987,Math.abs(ca*pose[head+8]+sa*pose[head+10])),garmentMix=step(.48,.993,Math.abs(sa));
+    const studio=this.light===0,warm=this.light===2;
     const cw=Math.cos(wings),sw=Math.sin(wings);
     const point=new Float32Array(6);
     const masks=this.masks||(this.masks=new Float32Array(this.n));
@@ -197,6 +202,22 @@ class Figure {
       }else if(v[j+11]>=3){
         m[l+3]=.951+.059*zz-.064*xx-.046*yy;
         m[l+4]=6*edge*edge+Math.pow(shine,26)*4.5;
+      }
+      const kind=this.surface[j/13],metal=kind===2||kind===3;
+      const half=Math.max(0,(warm?.42:-.48)*xx-.39*yy+.795*zz);
+      const rim=Math.pow(Math.max(0,(warm?-1:1)*.956*xx-.27*yy+.10*zz),5);
+      const soft=Math.pow(Math.max(0, .26*xx+.13*yy+.957*zz),14);
+      const occlusion=kind===0?1-.24*step(537,519,y+1068)*step(485,524,y+1068)*step(105,55,z):1;
+      if(studio||warm){
+        if(kind===0){
+          m[l+3]=(.80+.216*zz+(warm?.14:-.14)*xx-.128*yy)*occlusion;
+          m[l+4]=6*edge*edge+Math.pow(half,20)*9+rim*24;
+        }
+        if(metal||kind===8||kind===1){
+          m[l+3]=.66+.32*zz+(warm?.24:-.235)*xx-.176*yy;
+          m[l+4]=13*edge*edge+Math.pow(half,metal?29:18)*(metal?83:21)+rim*(metal?75:43)+soft*(metal?30:7);
+        }
+        if(kind===4)m[l+4]+=rim*28;
       }
     }
     for(let k=0;k<f.length;k+=3){
@@ -234,7 +255,8 @@ class Figure {
             const j=i1+k,s=i2+k;
             let col=(1-fy)*((1-frac)*tex[j]+frac*tex[j+4])+fy*((1-frac)*tex[j+14592]+frac*tex[j+14596]);
             if(blend>0)col=col*(1-blend)+blend*((1-fy2)*((1-frac2)*tex[s]+frac2*tex[s+4])+fy2*((1-frac2)*tex[s+14592]+frac2*tex[s+14596]));
-            output[4*i+k]=col*l+spec*(1-.13*k);
+            const tint=warm?1.11-.111*k:studio?1.006:1-.025*(1-k);
+            output[4*i+k]=(col*l+spec*(1-.108*k))*tint;
           }
           output[4*i+3]=255;
         }
@@ -243,156 +265,3 @@ class Figure {
   }
 }
 if(typeof module!='undefined')module.exports=Figure;
-function webGL(canvas,figure) {
-  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
-  if(!gl)return;
-  const program=gl.createProgram();
-  function attach(type,src) {
-    const s=gl.createShader(type);
-    gl.shaderSource(s,'#version 300 es\nprecision highp float;\n'+src);
-    gl.compileShader(s);
-    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
-    gl.attachShader(program,s);
-  }
-  attach(gl.VERTEX_SHADER,`
-    layout(location=0) in vec3 position;
-    layout(location=1) in vec3 normal;
-    layout(location=2) in vec4 imageUV;
-    layout(location=3) in vec3 info;
-    layout(location=4) in uvec4 joints;
-    layout(location=5) in vec4 weights;
-    layout(std140) uniform Bones {mat4 skin[${figure.skeleton.bones.length}];};
-    uniform vec4 rot, cam;
-    uniform float spread;
-    out vec3 norm;
-    out vec4 tex;
-    out vec2 props;
-    void main(){
-      vec3 pos=position-vec3(0,1068,0);
-      vec3 n=normal;
-      float side=info.z;
-      if(side!=0.0){
-        vec2 pin=vec2(72.*side,-404);
-        float c=cos(spread),s=side*sin(spread);
-        float r=1.+2.85*spread;
-        mat2 wing=mat2(c*r,-s,s,c);
-        pos.xy=pin+wing*(pos.xy-pin);
-        n.xy=transpose(inverse(wing))*n.xy;
-      }
-      mat4 pose=skin[joints.x]*weights.x+skin[joints.y]*weights.y+skin[joints.z]*weights.z+skin[joints.w]*weights.w;
-      pos.y+=1068.;
-      pos=(pose*vec4(pos,1.)).xyz;
-      pos.y-=1068.;
-      n=mat3(pose)*n;
-      mat3 orbit=mat3(rot.x,0.,-rot.y, 0.,1.,0.,rot.y,0.,rot.x);
-      mat3 pitch=mat3(1.,0.,0.,0.,rot.z,-rot.w,0.,rot.w,rot.z);
-      pos=pitch*orbit*pos;
-      norm=pitch*orbit*n;
-      tex=imageUV/vec4(3648,3328,3648,3328);
-      props=info.xy;
-      float oblique=smoothstep(.48,.993,abs(rot.y));
-      float profile=smoothstep(.81,.987,abs((orbit*pose[2].xyz).x));
-      if(info.y==4.)props.x*=profile;
-      if(info.y==7.)props.x=1.-info.x*(1.-profile);
-      if(info.y==5.){
-        float valid=smoothstep(608.,661.,position.y)*(1.-smoothstep(816.,861.,position.y));
-        props.x=mix(info.x,1.,oblique*valid*smoothstep(40.,66.,-position.x*sign(rot.y)));
-      }
-      if(info.y==6.)props.x*=oblique;
-      gl_Position=vec4(pos.xy*cam.xy+cam.zw,-pos.z/2300.,1.);
-    }
-  `);
-  attach(gl.FRAGMENT_SHADER,`
-    in vec3 norm;
-    in vec4 tex;
-    in vec2 props;
-    uniform sampler2D original;
-    out vec4 outputColor;
-    void main(){
-      vec3 n=normalize(norm);
-      n.z=abs(n.z);
-      vec3 base=mix(texture(original,tex.xy).rgb,texture(original,tex.zw).rgb,props.x);
-      float rim=pow(1.-min(1.,n.z),2.5);
-      float shine=pow(max(dot(n,normalize(vec3(-.31,-.38,.87))),0.),22.);
-      vec3 color=base*(.805+.225*n.z-.125*n.x-.14*n.y);
-      color+=mix(vec3(.23,.17,.12),vec3(.18,.25,.33),smoothstep(-.8,.8,n.x))*rim*(.76-.26*n.y);
-      color+=vec3(1.,.86,.69)*shine*(.021+props.y*.05);
-      color+=vec3(.015,.022,.035)*(.48+.5*n.x);
-      if(props.y==5.){
-        color=base*(.901+.1*n.z-.086*n.x-.07*n.y)+vec3(.07,.07,.09)*rim+.038*shine;
-      }else if(props.y==3.){
-        float band=pow(max(0.,1.-abs(n.y+.21-.15*n.x)),6.);
-        color=base*(.69+.27*n.z-.20*n.x-.10*n.y);
-        color+=vec3(.045,.051,.075)*rim+vec3(.053,.057,.072)*band*(.49+.58*n.z)*max(.16,1.-n.x);
-      }else if(props.y>2.5){
-        color=base*(.951+.059*n.z-.064*n.x-.046*n.y);
-        color+=vec3(.022,.025,.03)*rim+vec3(.017,.014,.012)*shine;
-      }
-      outputColor=vec4(color,1.);
-    }
-  `);
-  gl.linkProgram(program);
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
-  const attrib=gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER,attrib);
-  gl.bufferData(gl.ARRAY_BUFFER,figure.v,gl.STATIC_DRAW);
-  for(let [i,size,off] of [[0,3,0],[1,3,3],[2,4,6],[3,3,10]]) {
-    gl.enableVertexAttribArray(i);
-    gl.vertexAttribPointer(i,size,gl.FLOAT,false,52,off*4);
-  }
-  const joints=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,joints);
-  gl.bufferData(gl.ARRAY_BUFFER,figure.skeleton.joints,gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(4);gl.vertexAttribIPointer(4,4,gl.UNSIGNED_BYTE,0,0);
-  const weights=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,weights);
-  gl.bufferData(gl.ARRAY_BUFFER,figure.skeleton.weights,gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,4,gl.FLOAT,false,0,0);
-  const bones=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,bones);
-  gl.bufferData(gl.UNIFORM_BUFFER,figure.skeleton.palette.byteLength,gl.DYNAMIC_DRAW);
-  gl.uniformBlockBinding(program,gl.getUniformBlockIndex(program,'Bones'),0);
-  gl.bindBufferBase(gl.UNIFORM_BUFFER,0,bones);
-  const indices=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,figure.faces,gl.STATIC_DRAW);
-  const tex=gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D,tex);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,figure.image);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  const ext=gl.getExtension('EXT_texture_filter_anisotropic');
-  if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-  const [r,c,w]=['rot','cam','spread'].map(name=>gl.getUniformLocation(program,name));
-  gl.enable(gl.DEPTH_TEST);
-  let lastExpression=figure.expressionRevision;
-  let lastFaces=figure.faces,lastZip=figure.zip,lastBust=figure.bust;
-  return ({angle,tilt,x0,y0,scale,wings})=>{
-    if(lastExpression!==figure.expressionRevision){
-      gl.bindBuffer(gl.ARRAY_BUFFER,attrib);
-      gl.bufferSubData(gl.ARRAY_BUFFER,0,figure.v,0,figure.ranges[0]*13);
-      lastExpression=figure.expressionRevision;
-    }
-    if(lastBust!==figure.bust){
-      const start=figure.upperStart*13,end=figure.upperEnd*13;
-      gl.bindBuffer(gl.ARRAY_BUFFER,attrib);
-      gl.bufferSubData(gl.ARRAY_BUFFER,start*4,figure.v,start,end-start);
-      lastBust=figure.bust;lastZip=figure.zip;
-    }else if(lastZip!==figure.zip){
-      gl.bindBuffer(gl.ARRAY_BUFFER,attrib);
-      gl.bufferSubData(gl.ARRAY_BUFFER,figure.rigStart*4,figure.v,figure.rigStart,figure.rigEnd-figure.rigStart);
-      lastZip=figure.zip;
-    }
-    if(lastFaces!==figure.faces){
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,figure.faces,gl.STATIC_DRAW);
-      lastFaces=figure.faces;
-    }
-    gl.bindBuffer(gl.UNIFORM_BUFFER,bones);
-    gl.bufferSubData(gl.UNIFORM_BUFFER,0,figure.skeleton.palette);
-    gl.viewport(0,0,canvas.width,canvas.height);
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.uniform4f(r,Math.cos(angle),Math.sin(angle),Math.cos(tilt),Math.sin(tilt));
-    gl.uniform4f(c,2*scale/canvas.width,-2*scale/canvas.height,2*x0/canvas.width-1,1-2*y0/canvas.height);
-    gl.uniform1f(w,wings);gl.drawElements(gl.TRIANGLES,figure.faces.length,gl.UNSIGNED_INT,0);
-  };
-}

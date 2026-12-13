@@ -7,7 +7,7 @@ from math import radians
 ROOT=Path(__file__).resolve().parent.parent
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
-scene.name='Vespera Studio'
+scene.name='Vespera Atelier 2.0'
 scene['Bust size']=50.0
 scene.id_properties_ui('Bust size').update(min=0.0,max=100.0,soft_min=0.0,soft_max=100.0,default=50.0,description='Shared fit for all tops. 50 is the default.')
 def size_driver(key,expression,zipper=None):
@@ -28,6 +28,7 @@ for title in categories:
     scene.collection.children.link(layer)
     collections.append(layer)
 master=None
+surfaces={}
 rig=None
 scene.render.fps=24
 for kit,file in enumerate(['Vespera','Nightfall','Solara','Midnight']):
@@ -92,16 +93,20 @@ for kit,file in enumerate(['Vespera','Nightfall','Solara','Midnight']):
         obj.modifiers['Armature'].object=rig
         if slot==2 or name=="Torso":
             size_driver(obj.data.shape_keys.key_blocks['Bust size'],'(size-50)/50')
-        if master is None:
-            master=obj.data.materials[0]
-            master.name='Atelier • Vespera'
-            master.diffuse_color=(.42,.26,.2,1)
-            for node in master.node_tree.nodes:
-                if node.type=='TEX_IMAGE':
-                    node.image.name='Vespera Wardrobe Atlas'
-                    if not node.image.packed_file:node.image.pack()
-                    master.node_tree.nodes.active=node
-        obj.data.materials[0]=master
+        for i,m in enumerate(list(obj.data.materials)):
+            key=m.name.split('.')[0]
+            if key not in surfaces:
+                surfaces[key]=m
+                m.name=key
+                for node in m.node_tree.nodes:
+                    if node.type=='TEX_IMAGE':
+                        if master is None:
+                            master=node.image
+                            master.name='Vespera Wardrobe Atlas'
+                            if not master.packed_file:master.pack()
+                        node.image=master
+                        m.node_tree.nodes.active=node
+            obj.data.materials[i]=surfaces[key]
         obj.data.name=obj.name
         for col in list(obj.users_collection):col.objects.unlink(obj)
         collections[slot].objects.link(obj)
@@ -146,7 +151,7 @@ for area in bpy.context.screen.areas:
         s.region_3d.view_rotation=(.70710678,.70710678,0,0)
         s.region_3d.view_perspective='ORTHO'
         s.overlay.show_overlays=False
-        s.shading.type='SOLID';s.shading.color_type='TEXTURE';s.shading.light='FLAT'
+        s.shading.type='SOLID';s.shading.color_type='TEXTURE';s.shading.light='STUDIO'
     if area.type=='OUTLINER':
         area.spaces.active.show_restrict_column_render=True
         area.spaces.active.show_restrict_column_hide=True

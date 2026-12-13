@@ -3,9 +3,14 @@
 // The portable material chooses one of the viewer's UV projections per triangle.
 function glb(figure,jpeg,selection,spread,includeShape=false){
   const doc={
-    asset:{version:'2.0',generator:'Vespera 3D Doll Studio',copyright:'Base head by Dan Ulrich, Blender Studio (CC0), adapted via Headmap'},
+    asset:{version:'2.0',generator:'Vespera Atelier 2.0',copyright:'Base head by Dan Ulrich, Blender Studio (CC0), adapted via Headmap. Anatomical profiles from MakeHuman CC0 assets.'},
     scene:0,scenes:[{name:'Vespera',nodes:[]}],nodes:[],meshes:[],buffers:[{}],bufferViews:[],accessors:[],
-    materials:[{name:'Vespera · Atelier',doubleSided:true,pbrMetallicRoughness:{baseColorTexture:{index:0},roughnessFactor:.68,metallicFactor:0}}],
+    materials:[
+      ['Skin',.57,0],['Black leather',.46,0],['Brass',.32,.79],
+      ['Burnished bronze',.45,.59],['Raven hair',.54,.01],['Horn',.57,0],
+      ['Wing membrane',.54,0],['Brocade',.75,0],['Lacquered scales',.42,.33],['Garnet',.21,.24]
+    ].map(([name,roughnessFactor,metallicFactor])=>({name:'Vespera · '+name,doubleSided:true,
+      pbrMetallicRoughness:{baseColorTexture:{index:0},roughnessFactor,metallicFactor}})),
     textures:[{source:0}],images:[{mimeType:'image/jpeg'}]
   };
   const bytes=[],encoder=new TextEncoder();
@@ -31,7 +36,8 @@ function glb(figure,jpeg,selection,spread,includeShape=false){
   const ca=Math.cos(spread),sa=Math.sin(spread),ext=1+2.85*spread;
   for(const [first,last] of figure.drawRanges){
     const id=names.findIndex((_,n)=>ix[n*2]===last);
-    const pos=[],norm=[],uv=[],tri=[],morph=[],joints=[],weights=[];
+    const pos=[],norm=[],uv=[],morph=[],joints=[],weights=[];
+    const batches=new Map();
     const shapes=id===0?Object.entries(figure.faceRig.shapes).map(([name,delta])=>({name,delta,pos:[],normal:[]})):[];
     const adjustable=includeShape&&id>=4&&id<=7;
     const lookup=new Int32Array((last-first)*2);lookup.fill(-1);
@@ -83,7 +89,9 @@ function glb(figure,jpeg,selection,spread,includeShape=false){
     for(let i=id?ix[2*id-1]:0;i<ix[2*id+1];i+=3){
       const a=f[i],b=f[i+1],c=f[i+2];
       const alt=Number(blend(a)+blend(b)+blend(c)>1.5);
-      tri.push(add(a,alt),add(c,alt),add(b,alt));
+      const surface=figure.surface[a];
+      if(!batches.has(surface))batches.set(surface,[]);
+      batches.get(surface).push(add(a,alt),add(c,alt),add(b,alt));
     }
     const positions=new Float32Array(pos);
     for(let j=0;j<3;j++){min[j]=Math.fround(min[j]);max[j]=Math.fround(max[j])}
@@ -93,8 +101,8 @@ function glb(figure,jpeg,selection,spread,includeShape=false){
     const name=names[id],mesh=doc.meshes.length;
     doc.scenes[0].nodes.push(mesh);
     doc.nodes.push({mesh,name,skin:0});
-    const primitive={attributes,indices:accessor(new Uint32Array(tri),'SCALAR',1),material:0};
-    const item={name,primitives:[primitive]};
+    const primitive={attributes};
+    const item={name};
     if(adjustable){
       const offsets=new Float32Array(morph);
       const min=[0,0,0],max=[0,0,0];
@@ -111,6 +119,8 @@ function glb(figure,jpeg,selection,spread,includeShape=false){
       item.weights=shapes.map(s=>s.name===figure.expression?figure.strength:0);
       item.extras={targetNames:shapes.map(s=>s.name)};
     }
+    item.primitives=Array.from(batches,([material,triangleList])=>({
+      ...primitive,material,indices:accessor(new Uint32Array(triangleList),'SCALAR',1)}));
     doc.meshes.push(item);
   }
   // Coordinate reflection (Y down to Y up) acts on both the local

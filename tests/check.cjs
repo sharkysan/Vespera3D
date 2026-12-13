@@ -7,10 +7,11 @@ async function test(){
   for(const [,source] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(source);
   const code=html.slice(html.indexOf('async function embeddedMesh()'),html.lastIndexOf('</script>'));
   const decode=new Function(code+';return embeddedMesh()');
-  assert(!html.includes('fetch('));
+  assert(!html.includes("fetch('vespera.bin')"));
+  assert(html.includes('Atelier3D')&&html.includes('data:image/png;base64,'));
   const images=[...html.matchAll(/data:image\/jpeg;base64,([^']+)/g)];
-  assert.equal(images.length,5);
-  for(const [i,k] of ['atelier','visage','profile','night','solar'].entries())
+  assert.equal(images.length,6);
+  for(const [i,k] of ['atelier','visage','profile','night','solar','brocade'].entries())
     assert(read(k+'.jpg').equals(Buffer.from(images[i][1],'base64')));
   const data=await decode();
   assert(read('vespera.bin').equals(Buffer.from(data)));
@@ -120,6 +121,13 @@ async function test(){
   for(const shape of face.targets){
     for(const key of ['POSITION','NORMAL'])assert.equal(j.accessors[shape[key]].count,j.accessors[face.attributes.POSITION].count);
   }
+  assert.equal(j.materials.length,10);
+  assert(j.meshes.some(m=>m.primitives.length>1));
+  for(const m of j.meshes)for(const p of m.primitives){
+    assert(j.materials[p.material]);assert.equal(j.accessors[p.indices].count%3,0);
+    assert.equal(p.targets?.length,m.weights?.length);
+  }
+  assert(model.surface.every(k=>k<10));
   const pos=j.accessors[mesh('Nightfall jacket').primitives[0].attributes.POSITION];
   const off=28+file.readUInt32LE(12)+j.bufferViews[pos.bufferView].byteOffset;
   let max=-Infinity;

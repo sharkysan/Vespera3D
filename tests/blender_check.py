@@ -20,7 +20,9 @@ for name in ('Smile','Smirk','Focus','Concern','Surprise'):
     bpy.context.view_layer.update()
     assert key.value==1.
     key.value=0.
-print('Verified five face shape keys.')
+assert len([m for m in bpy.data.materials if m.name.startswith('Vespera ·')])>=8
+assert len(bpy.data.objects['Bronze armour'].data.materials)>=4
+print('Verified material slots and five face shape keys.')
 z=bpy.data.objects['Nightfall jacket'].data.shape_keys.key_blocks['Zip down']
 for opening in (1,0.5,0):
     z.value=opening

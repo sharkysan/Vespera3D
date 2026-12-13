@@ -8,3 +8,4 @@ node_modules/
 dist/
 src/viewer/vespera.bin
 src/viewer/rig.json
+src/viewer/three.js

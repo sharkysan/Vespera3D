@@ -192,3 +192,27 @@ function stage(ctx,p,W,H,pixel){
   }
   ctx.restore();ctx.restore();
 }
+
+// A diffuse portrait backdrop for looking at skins and materials in isolation.
+function atelierBackdrop(ctx,W,H,X,Y,R,mode){
+  if(mode===1){landscape(ctx,W,H,X,Y,R);return}
+  const warm=mode===2;
+  const radiant=ctx.createRadialGradient(X,Y,0,X,Y,Math.max(R*2.6,W*.52));
+  const palette=warm?['#aa7453','#714438','#321d25','#0e0c16']:['#879499','#4b5763','#1c2532','#080d16'];
+  [.0,.25,.62,1].forEach((k,i)=>radiant.addColorStop(k,palette[i]));
+  ctx.fillStyle=radiant;ctx.fillRect(0,0,W,H);
+  const g=ctx.createLinearGradient(0,H*.6,0,H);
+  g.addColorStop(0,'#15162200');g.addColorStop(.51,'#0c111933');g.addColorStop(.77,'#080a1290');g.addColorStop(1,'#060a11ed');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(X,Y);ctx.scale(R/270,R/270);
+  ctx.strokeStyle=warm?'#ffca913e':'#f3d5a64a';ctx.lineWidth=.9;
+  for(let rad of [232,242]){ctx.beginPath();ctx.arc(0,0,rad,0,TAU);ctx.stroke()}
+  for(let i=0;i<72;i++){
+    ctx.rotate(TAU/72);ctx.beginPath();
+    if(!(i%9)){
+      ctx.moveTo(0,226);ctx.lineTo(4.4,237);ctx.lineTo(0,249);ctx.lineTo(-4.4,237);ctx.closePath();
+    }else{ctx.moveTo(0,233);ctx.lineTo(0,i%3?236:240)}
+    ctx.stroke();
+  }
+  ctx.restore();
+}

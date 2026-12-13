@@ -17,6 +17,7 @@ const crops=[
   [[114,865,350],[92,595,226],[89,637,232]],
   [[103,1247,198],[67,937,155],[73,1027,143]]
 ];
+let light=0;
 let posing=false,playing=false,hasCape=false,poseName="Rest";
 let tLast,scheduled=false,idleTimer,msgTimer;
 function toast(text){
@@ -54,7 +55,7 @@ function layout(){
   const w=Math.round(W*dpr),h=Math.round(H*dpr);
   fit(sky,w,h);fit(base,w,h);
   let radius=Math.min(.389*W,scale*495);
-  landscape(sky.getContext('2d'),w,h,axisX*dpr,(center-275*scale)*dpr,radius*dpr);
+  atelierBackdrop(sky.getContext('2d'),w,h,axisX*dpr,(center-275*scale)*dpr,radius*dpr,light);
   requestDraw();
 }
 function params(px){
@@ -217,6 +218,11 @@ function setPose(name){
   if(!playing)model.skeleton.reset();
   motionUI();requestDraw();
 }
+const lightButtons=[...document.querySelectorAll('[data-light]')];
+lightButtons.forEach((button,index)=>button.onclick=()=>{
+  light=index;if(model)model.light=index;
+  lightButtons.forEach((b,i)=>mark(b,i===index));layout();
+});
 function setPlaying(on){
   if(!model)return;
   playing=on;model.playing=on;
@@ -253,6 +259,7 @@ function indicators(){
     mark($('detail'),close);
     $('detail').querySelector('span').textContent=close?'Full view':'Close-up';
   }
+  mark($('armorView'),target.focus===756);
   mark($('auto'),spinning);mark($('portrait'),portrait);mark($('wings'),spread);
   $('minus').disabled=target.zoom<=.75;
   $('plus').disabled=target.zoom>=zoomMax;
@@ -328,6 +335,11 @@ function setWings(mode){
 $('plus').onclick=()=>zoomBy(1.3);
 $('minus').onclick=()=>zoomBy(1/1.3);
 $('portrait').onclick=setPortrait;
+$('armorView').onclick=()=>{
+  if(target.focus===756){reset();return}
+  stop();portrait=false;target.tilt=.012;
+  target.zoom=Math.min(3.83,W/(scale*540));target.focus=756;requestDraw();
+};
 $('reset').onclick=reset;
 $('photo').onclick=()=>{
   if(!model)return;
@@ -409,7 +421,7 @@ function useCpu(){
   if(!doll.getContext('2d')){
     const copy=doll.cloneNode();doll.replaceWith(copy);doll=copy;bind();
   }
-  drawGPU=null;
+  drawGPU=null;$('viewer').dataset.engine='Software';
   ctx=doll.getContext('2d');
   const temp=document.createElement('canvas');
   temp.width=3648;temp.height=3328;
@@ -424,12 +436,15 @@ async function load(){
     const profile=new Image();profile.src='profile.jpg';
     const night=new Image();night.src='night.jpg';
     const solar=new Image();solar.src='solar.jpg';
-    const [bin]=await Promise.all([fetch('vespera.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),img.decode(),faceImg.decode(),profile.decode(),night.decode(),solar.decode()]);
+    const leather=new Image();leather.src='brocade.jpg';
+    const micro=new Image();micro.src='micro.png';
+    const [bin]=await Promise.all([fetch('vespera.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),img.decode(),faceImg.decode(),profile.decode(),night.decode(),solar.decode(),leather.decode(),micro.decode()]);
     const atlas=document.createElement('canvas');
     atlas.width=3648;atlas.height=3328;
     const paint=atlas.getContext('2d');
     paint.drawImage(img,0,0);paint.drawImage(faceImg,0,2048);paint.drawImage(profile,1536,0);
     paint.drawImage(night,2560,0);paint.drawImage(solar,2560,1448);
+    paint.drawImage(leather,1480,2090);
     crops[0].forEach(([x,y,sz],i)=>{
       const image=[img,night,solar][i];
       const c=wardrobe[i].querySelector('canvas').getContext('2d');
@@ -438,14 +453,16 @@ async function load(){
     });
     makeSwatches([img,night,solar]);
     const rig=await fetch('rig.json').then(r=>r.json());
-    model=new Figure(bin,atlas,rig);
+    model=new Figure(bin,atlas,rig);model.light=light;
     setSize(bustControl.valueAsNumber);
     dress();motionUI();changeExpression(expression);
     if(innerWidth>=1180&&innerHeight>=745)motionPanel(true);
-    try{drawGPU=webGL(doll,model)}catch(e){console.warn(e)}
+    try{drawGPU=Atelier3D.create(doll,model,micro)}catch(e){console.warn(e)}
     if(!drawGPU)useCpu();
     else doll.addEventListener('webglcontextlost',useCpu,{once:true});
-    draw();notice.hidden=true;
+    try{draw()}catch(e){if(!drawGPU)throw e;console.warn(e);useCpu();draw()}
+    $('viewer').dataset.engine=drawGPU?'Three.js':'Software';
+    notice.hidden=true;
   }catch(e){
     console.warn(e);notice.hidden=false;notice.textContent='Unable to load the doll.';
     const retry=document.createElement('button');retry.textContent='Retry';retry.onclick=()=>location.reload();notice.append(retry);
@@ -466,7 +483,7 @@ $('saveModel').onclick=async()=>{
     model.setBust(bustControl.valueAsNumber);
     const bytes=glb(model,atlasJPEG,[...selection],state.wings);
     const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
-    const a=document.createElement('a');a.href=url;a.download='Vespera.glb';a.click();
+    const a=document.createElement('a');a.href=url;a.download='Vespera-2.glb';a.click();
     setTimeout(()=>URL.revokeObjectURL(url),45000);
     toast(playing?'Animated GLB ready':'Posed GLB ready');
   }catch(e){console.warn(e);toast('Could not save the model')}

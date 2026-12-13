@@ -257,3 +257,18 @@ button[aria-pressed=true] .close{display:block}
  #motion .joint{min-height:32px}
  #motion .transport button{height:36px}
 }
+
+#lights{border-top:1px solid #d8c29938;margin:4px 0 9px;padding-top:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#motion #lights button{gap:6px;font-size:.84rem;min-height:33px;border:1px solid #f5ddaa26;color:#dad9db}
+#motion #lights button[aria-pressed=true]{border-color:#f2c68d9c;background:#f2c68d17;color:#ffe2af}
+#lights i{display:block;width:12px;height:12px;border-radius:50%;background:linear-gradient(140deg,#fff,#8d98aa);box-shadow:inset 0 0 1px 1px #ffffff20}
+#lights [data-light="1"] i{background:linear-gradient(140deg,#c2e6ff,#365281)}
+#lights [data-light="2"] i{background:linear-gradient(140deg,#ffdfa9,#ac4631)}
+#motion .faces button,#motion .stances button{font-size:.875rem}
+#motion{padding:15px 18px 11px;max-height:calc(100% - 182px)}
+#motion .stances{margin:10px 0 12px}
+#motion .stances button{min-height:64px}
+#motion .joint{min-height:32px}
+#motion .stances svg{height:30px}
+@media(max-width:850px) and (min-height:541px){#motion{padding:10px 16px;max-height:56%}#motion .stances{margin:4px 0 8px}#motion .stances button{min-height:54px}#lights{padding-top:7px}}
+@media(max-height:540px){#motion{max-height:74%}}
