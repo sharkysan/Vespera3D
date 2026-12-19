@@ -1,4 +1,5 @@
 """Build a self-contained Vespera Portrait viewer from the CC0 Blender sculpture."""
+import os
 import argparse
 import hashlib
 from pathlib import Path
@@ -38,5 +39,11 @@ def build():
         run(sys.executable,'tools/make.py','hair','horns','final')
     run('node','tools/skin.cjs')
     run(sys.executable,'tools/pack.py')
-    if args.test:run('node','tests/check.cjs')
+    if os.getenv('ICT_MODEL'):
+        run(sys.executable,'wardrobe/prepare.py')
+    run('node','wardrobe/swatches.cjs')
+    run(sys.executable,'wardrobe/pack.py')
+    if args.test:
+        run('node','tests/check.cjs')
+        run('node','tests/wardrobe-check.cjs')
 if __name__=='__main__':build()

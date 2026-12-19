@@ -9,5 +9,5 @@ js=js.replace("FACE_BASE64",inline("cache/skin.jpg")).replace("MESH_BASE64",inli
 out=read('src/index.html').replace('/*STYLE*/',read('src/style.css')).replace('/*THREE*/',read('cache/three.js')).replace('/*APP*/',js)
 assert out.count('</script>')==2 and len(out)<24*1024*1024
 (root/'dist').mkdir(exist_ok=True)
-(root/'dist/index.html').write_text(out)
+(root/'dist/portrait.html').write_text(out)
 print('Offline viewer ready',len(out))

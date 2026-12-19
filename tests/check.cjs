@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),zlib=require('n
 Object.assign(global,require('../src/core.js'));
 const glb=require('../src/export.js'),render=require('../src/software.js');
 (async()=>{
- const data=fs.readFileSync('cache/study.dat'),html=fs.readFileSync('dist/index.html','utf8');
+ const data=fs.readFileSync('cache/study.dat'),html=fs.readFileSync('dist/portrait.html','utf8');
  assert.deepEqual(data,zlib.gunzipSync(Buffer.from(html.match(/atob\('([^']+)'\)/)[1],'base64')));
  const o=read(Uint8Array.from(data).buffer);
  const tex=createCanvas(1,1),pixels=atlas(tex,await loadImage('cache/skin.jpg'));

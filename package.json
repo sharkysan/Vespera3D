@@ -1,6 +1,6 @@
 {
   "name": "vespera-portrait",
-  "version": "3.3.0",
+  "version": "4.7.0",
   "private": true,
   "dependencies": {
     "three": "0.180.0",

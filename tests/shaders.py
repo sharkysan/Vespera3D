@@ -17,7 +17,7 @@ def bind(lib, name, result, *args):
     fn.restype, fn.argtypes = result, args
     return fn
 
-def check():
+def check(wardrobe=False, draw=None):
     display = bind(egl, "eglGetDisplay", ptr, ptr)(None)
     assert bind(egl, "eglInitialize", num, ptr, ptr, ptr)(display, None, None)
     config, count = ptr(), num()
@@ -30,6 +30,11 @@ def check():
     assert context and bind(egl, "eglMakeCurrent", num, ptr, ptr, ptr, ptr)(
         display, None, None, context)
     source = (Path(__file__).resolve().parents[1] / "src/gl.js").read_text()
+    if wardrobe:
+        gpu=(Path(__file__).resolve().parents[1] / "wardrobe/gpu.js").read_text()
+        stages=re.findall(r"`(precision highp float;[^`]+)`",gpu)
+        assert len(stages)==2
+        source="const vs=`"+stages[0]+"`;const fs=`"+stages[1]+"`"
     program = bind(gl, "glCreateProgram", num)()
     def verify(obj, stage, flag):
         status = num()
@@ -50,8 +55,10 @@ def check():
     gl.glLinkProgram(program)
     verify(program, "Program", 0x8B82)
     print("Studio shaders compiled and linked.", bind(gl, "glGetString", chars, num)(0x1F02).decode())
+    if draw: draw(program)
     gl.glDeleteProgram(program)
     bind(egl, "eglTerminate", num, ptr)(display)
 
 if __name__ == "__main__":
     check()
+    check(True)
