@@ -4,7 +4,7 @@
 // The portable material chooses one of the viewer's UV projections per triangle.
 function glb(figure,jpeg,selection,spread,includeShape=false,dyes={}){
   const doc={
-    asset:{version:'2.0',generator:'Vespera Studio 4.7',copyright:figure.rig.license+' Anatomical profiles from MakeHuman CC0 assets.'},
+    asset:{version:'2.0',generator:'Vespera Studio 4.8',copyright:figure.rig.license+' Anatomical profiles from MakeHuman CC0 assets.'},
     scene:0,scenes:[{name:'Vespera',nodes:[]}],nodes:[],meshes:[],buffers:[{}],bufferViews:[],accessors:[],
     materials:[
       ['Skin',.57,0],['Black leather',.46,0],['Brass',.32,.79],

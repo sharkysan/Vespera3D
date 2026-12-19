@@ -1,4 +1,4 @@
-# Vespera3D · Doll Studio 4.7
+# Vespera3D · Doll Studio 4.8
 
 Open **dist/index.html** in a current browser. Drag to rotate, scroll to zoom and press Home for the full figure. The first view frames Elise from head to upper thighs. Use **Close-up** to inspect her face.
 
@@ -12,6 +12,12 @@ Open **dist/index.html** in a current browser. Drag to rotate, scroll to zoom an
 All five heads use the [USC ICT FaceKit](https://github.com/USC-ICT/ICT-FaceKit) topology and blink shapes, with custom sculpting and projected portrait textures. The [MIT licence](wardrobe/assets/ICT-LICENSE.txt) is included in the rig and exports. The original Atelier body uses MakeHuman CC0 anatomical profiles. Clothing and skin can show seams or baked shadows. Hair, the cape and other layers can intersect during motion. The viewer has no collision solver.
 
 The two new costumes use details from the supplied costume photographs. Their prepared material atlas is included. The original photos are only needed to rebuild the atlas with `node wardrobe/costume-atlas.cjs harley.png evelynn.png`.
+
+## Elise in 4.8
+
+The new eyelids sit closer to the irises. The smile raises the cheeks and lower eyelids together. The nose bridge, chin, jaw and temples have been reshaped in profile. The revised portrait projection adds a softer lash line and smaller eye reflections. The Sleek hairline now uses an extra layer of individual strands. The update uses the existing ICT rig and contains no Epic MetaHuman assets.
+
+For the browser build, keep the entire **dist** directory together, including **studio-mesh.js**. For a single portable HTML file, use the offline command below.
 
 ## Elise in 4.7
 
@@ -32,9 +38,9 @@ node tests/photometry.cjs /tmp/vespera-elise '-1,9,9,1' Silk Elise
 g++ -std=c++17 -O3 -fopenmp wardrobe/import/visibility.cpp -o /tmp/vespera-bake
 /tmp/vespera-bake /tmp/vespera-elise
 gzip -9n -c /tmp/vespera-elise/occlusion > wardrobe/assets/elise-ao.gz
-python3 wardrobe/pack.py --offline Vespera-4.7.html
-node tests/elise-check.cjs Vespera-4.7.glb
-blender -b --factory-startup --python-exit-code 1 -P wardrobe/import/studio-blend.py -- Vespera-4.7.glb Vespera-4.7.blend
+python3 wardrobe/pack.py --offline Vespera-4.8.html
+node tests/elise-check.cjs Vespera-4.8.glb
+blender -b --factory-startup --python-exit-code 1 -P wardrobe/import/studio-blend.py -- Vespera-4.8.glb Vespera-4.8.blend
 ```
 
 The internal hairstyle key remains `Silk` for compatibility. With Elise selected it exports the mesh named `Sleek hair`. The GLB carries contact shading in vertex colours. Studio uses its own real-time shader, so external renderers may light the skin, eyes and hair differently.
@@ -137,8 +143,8 @@ The shader uses broad studio highlights, warm diffuse wrap, local occlusion, cor
 The prepared meshes and texture charts are included. Repacking the offline HTML needs Python 3. Tests and thumbnail generation also use the Node dependencies in the lockfile.
 
 ```sh
-python3 wardrobe/pack.py --offline Vespera-4.7.html
-node tests/elise-check.cjs Vespera-4.7.glb
+python3 wardrobe/pack.py --offline Vespera-4.8.html
+node tests/elise-check.cjs Vespera-4.8.glb
 node tests/contour-check.cjs
 node tests/multiview-check.cjs
 node tests/portrait-check.cjs Vespera-4.6.glb

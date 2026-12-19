@@ -635,7 +635,7 @@ $('saveModel').onclick=async()=>{
     const bytes=glb(model,atlasJPEG,[...selection],target.wings,false,baked);
     requestDraw();
     const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
-    const a=document.createElement('a');a.href=url;a.download='Vespera-4.7.glb';a.click();
+    const a=document.createElement('a');a.href=url;a.download='Vespera-4.8.glb';a.click();
     setTimeout(()=>URL.revokeObjectURL(url),45000);
     toast(playing?'Animated GLB ready':'Posed GLB ready');
   }catch(e){console.warn(e);toast('Could not save the model')}

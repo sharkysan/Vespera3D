@@ -9,7 +9,7 @@ with open(source,'rb') as model:
  assert model.read(4)==b'JSON'
  scene_info=json.loads(model.read(length))['scenes'][0]['extras']
 face=scene_info['face']
-version='4.7' if face=='Elise' else '4.6'
+version='4.8' if face=='Elise' else '4.6'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=source)
 scene=bpy.context.scene

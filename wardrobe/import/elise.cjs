@@ -51,8 +51,8 @@ async function register(file){
  function project(x,y,z,a,start){
     const tip=G(a,19)*G(y-440,19);
     const lip=G(y-468,14)*step(a,37,24);
-    const u=374+2.49*x+3.32*lip+1.16*tip;
-    let v=311.7+(y-404)*2.55-.017*x+1.43*tip+1.33*lip;
+    const u=374+2.46*x+3.1*lip+1.48*tip-.95*G(y-401,22);
+    let v=311.7+(y-404)*2.55-.017*x+1.37*tip-.50*lip;
     // Follow the mucosal edge instead of baking a second eye on the lid.
     const c=(a-30)/15;
     if(a>11&&a<51&&y>385&&y<424){
@@ -60,13 +60,13 @@ async function register(file){
       const up=299+11*c*c-5*c,down=327-6.4*c*c-4.4*c;
       v+=((y<center?min(up,v-4.4*G(y-center+3,6.2)):max(down,v+1.2*G(y-center-4,6)))-v)*fade;
     }
-    v+=.285*(30-a)*G(y-387,9);
+    v+=.13*(30-a)*G(y-387,9)+.66*G(y-392,8);
     const front=sample(u,clamp(v,133,565));
     const turn=step(y,441,497);
     const du=1044+1.86*(z-a);
     const ob=sample(clamp(du,976,1104),clamp(v,194,497));
     const profile=sample(clamp(1750+2.67*z,1833,1945),clamp(v,193,477));
-    const side=step(a,44-14*turn,56-16*turn)*step(z,104,61);
+    const side=step(a,47-6*turn,62-8*turn)*step(z,98,57);
     const ear=step(a,58,67)*step(z,28,10)*step(y,370,397)*step(y,460,438);
     const pinna=sample(clamp(1752+z*2.42,1712,1782),clamp(314+2.34*(y-403),282,413));
     let col=mix(front,ob,side);
@@ -74,7 +74,27 @@ async function register(file){
     col=mix(col,pinna,ear);
     const fade=step(y,328,344)*step(y,513,499)*step(z,7,56);
     const edge=step(a,50,65)*step(y,408,361);
-    const coverage=max(ear*.85,fade*(1-.83*edge));
+    // Fit the liner and lower tear rim around the actual opening.
+    // A thin outward flick tapers into the temple beyond the outer corner.
+    const t=clamp((a-14.3)/30.7,0,1);
+    const dome=Math.sqrt(max(0,1-(2*t-1)**2));
+    const center=406.95-4.07*t;
+    const margin=center-5.04*dome-1.28*G(t-.61,.27);
+    const wing=401.9-.34*(a-44)-.038*max(0,a-48)**2;
+    const dist=y-((1-step(a,35,44))*margin+step(a,35,44)*wing);
+    const line=(.55+.83*t)*(.37+.63*step(a,14,27))*(1-.8*step(a,42,52));
+    const amount=step(a,15,23)*step(a,53,43)*step(z,45,69)*G(dist+.18,line);
+    const water=G(y-center-4.87*dome,.63)*step(a,14,21)*step(a,47,38);
+    const shadow=G(y-margin+1.05,4.33)*G(a-37,15);
+    const warm=G(y-439,24)*G(a-38,24);
+    const root=step(a,53,62)*step(y,415,380)*step(z,8,33);
+    col=col.map((n,d)=>(n*(1-.14*shadow-.23*root)+water*[19,13,10][d]+warm*[3.8,1.8,-.9][d]));
+    col=mix(col,[29,19,22],.75*amount);
+    // Feather the sideburn into the skin. The strands fade below the ear.
+    const fuzz=step(a,51,61)*step(y,426,393)*step(z,8,22)*step(z,63,33);
+    const tuft=.5+.5*Math.sin(4.23*x+2.7*z-.21*y+1.8*Math.sin(.6*x+.2*y));
+    col=mix(col,[47,32,33],fuzz*(.11+.33*tuft));
+    const coverage=max(ear*.92,fade*(1-.68*edge));
     return mix(start,col.map((k,d)=>k*[1.026,1.04,1.04][d]+[2,3,6][d]),coverage);
  }
  // Retain physically separate corneas. Project the iris alone into a larger
@@ -87,8 +107,10 @@ async function register(file){
      // Humanoit's procedural iris field removes the camera reflections
      // present in the reference. Leave one small catchlight for GLB viewers.
      let iris=r<6.15?fibre(x,y):[0,0,0];
-     const glint=G(x+1.54,.51)*G(y+1.53,.39)*118;
-     iris=iris.map((k,d)=>k*[.68,.94,1.33][d]+glint);
+     const glint=G(x+1.49,.5)*G(y+1.34,.46)*145+G(x-1,.28)*G(y+1.38,.27)*82;
+     const limbus=G(r-5.41,.68),inner=G(r-2.91,.79);
+     const light=.86+.23*step(y,-2.5,3.9);
+     iris=iris.map((k,d)=>(k*[.80,1.00,1.47][d]*(1-.33*limbus)+inner*[16,5,2][d])*light+glint);
      let sclera=[182,164,158].map((c,d)=>(c-(d===0?4:25)*step(abs(x),7,15))*(.96-.086*step(abs(y),3,8)-.275*step(abs(x),6,14)));
      dst.set(mix(iris,sclera,step(r,5.72,6.13)),i);
    }

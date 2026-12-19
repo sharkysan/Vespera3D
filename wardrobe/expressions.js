@@ -111,6 +111,22 @@ class Expressions {
         for(let k=0;k<n3;k++)a[k]+=source[(i+1)*n3+k]/8192;
       });
     }
+    if(figure.face==='Elise'){
+      // Lift the cheek pads and soften the lower lids with the smile.
+      // Keep this in the morph so a GLB gets the same expression in Blender.
+      const smile=this.shapes.Smile.position;
+      for(let k=0;k<41499;k++){
+        const j=k*13,x=this.rest[j],a=Math.abs(x),y=this.rest[j+1],z=this.rest[j+2];
+        const front=ramp(z,37,74);
+        const cheek=G(a,40,17)*G(y,431,16)*front;
+        const lower=G(a,31,13)*G(y,413,5.8)*front*ramp(y,405,410);
+        const crease=G(a,28,11)*G(y,463,10)*front;
+        const lift=1-.083*Math.sign(x);
+        smile[k*3]+=.74*cheek*Math.sign(x);
+        smile[k*3+1]-=lift*(1.71*cheek+.87*lower+.87*crease);
+        smile[k*3+2]+=1.46*cheek+.28*lower-.47*crease;
+      }
+    }
     const initial=normals(null);
     for(const shape of Object.values(this.shapes)){
       const end=normals(shape.position);

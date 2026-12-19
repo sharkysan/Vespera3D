@@ -35,8 +35,31 @@ const Elise=(()=>{
        +.40*lip-.6*chin+1.81*G(y-488,15)*smooth(a,20,43)*rim;
     const r=z-2.19*ridge-2.2*tip+1.06*G(a,16)*G(y-383,19)*rim
        +2.38*cheek+2.54*j+1.35*lip+3.02*chin-.8*G(a,11)*G(y-481,5)*rim;
-    const [dy,dz]=throat(p,q,r);
-    return [p,q+dy,r+dz];
+    // Local coordinates are millimetre-scale. Keep the two canthi at
+    // different heights and bring the lower lid into contact with the iris.
+    // The same transform is evaluated on the eyelash and blink endpoints.
+    const aperture=G(a-30,17)*G(y-405,12)*smooth(z,48,73);
+    const tilt=.071*(a-29.5)+.19*s;
+    const lid=-.129*(y-404.55)-tilt;
+    const orbital=G(a-32,22)*G(y-402,19)*smooth(z,44,69);
+    const mandible=G(a-50,17)*G(y-465,24)*smooth(z,18,56);
+    const lower=G(y-480,26)*G(a-36,18)*smooth(z,26,64);
+    // Nose bridge, tip and subnasale are constrained independently of
+    // mouth depth. Retain a shallow labiomental fold above the chin.
+    const midline=G(a,13)*smooth(z,57,87);
+    const dorsum=midline*(3.34*G(y-404,15)+2.68*G(y-435,10));
+    const ala=G(a-10,8)*G(y-444,6)*rim;
+    const philtrum=G(a,21)*G(y-462,15)*rim;
+    const cheekPlane=G(a-42,20)*G(y-447,25)*rim;
+    const chinPad=G(a,29)*G(y-496,14)*smooth(z,52,83);
+    const xx=p+s*(.74*orbital+1.03*mandible+.89*lower+.77*temple
+          +.46*ala+.54*cheekPlane-.71*lip)+.42*G(y-437,15)*midline;
+    const yy=q+lid*aperture+.28*orbital+.58*philtrum+.83*chinPad
+          -.26*tip+1.85*lower+.48*s*lip+.18*cheekPlane;
+    const zz=r+.84*dorsum-1.28*philtrum+1.42*chinPad+.55*ala+
+          1.54*cheekPlane+1.16*mandible-.45*orbital+.87*lip*G(y-473,5);
+    const [dy,dz]=throat(xx,yy,zz);
+    return [xx,yy+dy,zz+dz];
   }
   function surface(source,actions,materials){
     const v=source.slice(), G=gauss;
@@ -71,16 +94,16 @@ const Elise=(()=>{
       if(materials[i]===10){
         // Recalibrate the corneal projection after reshaping the eye socket.
         const side=c[0]>0?1:-1;
-        v[k+6]=v[k+8]=1284+6*(c[0]-side*30.1);
-        v[k+7]=v[k+9]=3329+(side===1?401:132)+6*(c[1]-404.97);
+        v[k+6]=v[k+8]=1284+6*(c[0]-side*30.48);
+        v[k+7]=v[k+9]=3329+(side===1?401:132)+6*(c[1]-404.51);
       }
       if(materials[i]===11){
         // Individual, curved upper lashes. Their tips rotate down when closing.
         const t=Math.floor(((i-47819)%12)/2)/5;
         const f=t*(.4+.6*G(Math.abs(x)-36,13)),phase=Math.floor((i-47819)/12);
-        const lift=f*(1.46+.54*Math.sin(phase*2.14));
+        const lift=f*(1.16+.47*Math.sin(phase*2.14));
         v[k+1]-=lift;v[k+2]+=f*1.9;
-        v[k]+=(i%2?-.053:.053)*(1-t*.83)+Math.sign(x)*f*.54;
+        v[k]+=(i%2?-.076:.076)*(1-t*.83)+Math.sign(x)*f*.54;
         targets.Blink[j+1]+=Math.round(lift*236);
       }
     }
