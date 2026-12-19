@@ -2,6 +2,10 @@
 
 Vespera is an interactive 3D character studio with a modular fantasy wardrobe. Rotate the figure, combine costume pieces, choose a pose and expression, then export a rigged model. The viewer runs locally and needs no account, external services or runtime downloads.
 
+This guide applies to the [archived Atelier 2.0 source](https://github.com/sharkysan/Vespera3D/tree/b5160341eccefd0a6e9452dfdff642e49c33e893). For the current version, follow the [Studio instructions](../README.md).
+
+![Atelier costumes](atelier.jpg)
+
 ## Quick start
 
 For a source checkout, install Node.js 20+ with npm and Python 3.12. From the project root, run
